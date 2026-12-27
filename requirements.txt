@@ -1,4 +1,4 @@
-faster-whisper>=1.0    # konusmayi yaziya cevirir (Whisper modeli)
-numpy>=1.26            # ses dalgasi analizi
-pillow>=10             # not kartlarini PNG olarak cizer
-pyyaml>=6              # notlar.yaml okur/yazar
+faster-whisper>=1.2.1    # konusmayi yaziya cevirir (Whisper modeli)
+numpy>=2.5.5            # ses dalgasi analizi
+pillow>=13.0.0             # not kartlarini PNG olarak cizer
+pyyaml>=6.0.5              # notlar.yaml okur/yazar
