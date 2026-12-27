@@ -52,17 +52,16 @@ jobs:
             -pix_fmt yuv420p -c:a aac "$MEDYA_DIZINI/deneme.mp4"
 
       - name: Whisper modelini onbellekten al
+        if: matrix.ortam == 'yerel'      # docker kendi birimini kullanir
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: model-onbellek
-          key: whisper-tiny-${{ matrix.ortam }}
+          key: whisper-tiny-yerel
 
-      - name: Docker ile baslat
+      - name: Docker Compose ile baslat
         if: matrix.ortam == 'docker'
         run: |
-          docker build -t autokes .
-          docker run -d --name autokes -p 127.0.0.1:8080:8000 \
-            -v "$MEDYA_DIZINI:/media" -v "$HF_HOME:/model-onbellek" autokes
+          MEDYA="$MEDYA_DIZINI" docker compose up -d --build
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: matrix.ortam == 'yerel'
@@ -80,4 +79,4 @@ jobs:
 
       - name: Sunucu gunlugu
         if: failure()
-        run: docker logs autokes || cat sunucu.log
+        run: docker compose logs || true; cat sunucu.log || true

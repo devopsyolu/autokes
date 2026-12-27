@@ -1,3 +1,4 @@
+# Uygulamayi calistirmanin asil yolu:  docker compose up -d --build
 services:
   autokes:
     build: .
