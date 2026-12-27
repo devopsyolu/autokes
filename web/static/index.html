@@ -574,13 +574,13 @@ function parcaOynat(i){
 async function parcalariYukle(){
   const r = await api('/api/parcalar?video='+encodeURIComponent(secili));
   parcalar = r.parcalar; kelimeler = r.kelimeler || [];
-  // Otomatik analizin bulduğu hali ayrı tut: "senin kestiğin" farkı
+  // Diskte kayıtlı son kesimi ayrı tut: "senin kestiğin" farkı
   // bununla hesaplanır.
   parcalarIlk = JSON.parse(JSON.stringify(r.parcalar));
 }
 async function parcalariSifirla(){
   await parcalariYukle(); ciz();
-  bildir('Parçalar otomatik analize geri döndürüldü.');
+  bildir('Parçalar kaydedilmiş son kesime döndürüldü.');
 }
 
 async function uret(){

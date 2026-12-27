@@ -1,0 +1,26 @@
+# Dependabot: bagimliliklar icin ayda bir guncelleme PR'i acar.
+#
+# Kapsam disi (bilerek):
+#   - github-actions : depoda workflow yok; eklenirse buraya da ekle.
+#   - docker-compose : disaridan imaj cekmiyor, Dockerfile'i derliyor.
+version: 2
+updates:
+  # requirements.txt ve web/requirements-web.txt
+  - package-ecosystem: pip
+    directories:
+      - "/"
+      - "/web"
+    schedule:
+      interval: monthly
+    # Paketler '>=' ile yazili. 'increase' olmazsa yeni surum araliga
+    # zaten uydugu icin Dependabot hic PR acmaz.
+    versioning-strategy: increase
+    groups:
+      python-paketleri:
+        patterns: ["*"]
+
+  # Dockerfile icindeki python:3.14-slim
+  - package-ecosystem: docker
+    directory: "/"
+    schedule:
+      interval: monthly

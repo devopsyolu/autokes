@@ -9,9 +9,9 @@ dosyalari kullanir: tarayicida onayladigin not, terminalde de gecerlidir.
 
 Uc ana is
 ---------
-1. /api/analyze  -> analyze.py + render.py + oner.py  (arka planda, loglu)
-2. /api/preview  -> notun gercek video karesi uzerinde onizlemesi
-3. /api/render   -> notes.py ile onayli notlari videoya basar
+1. /api/analiz    -> analyze.py + render.py + oner.py  (arka planda, loglu)
+2. /api/onizleme  -> notun gercek video karesi uzerinde onizlemesi
+3. /api/uret      -> kesimi (gerekiyorsa) uygular, onayli notlari basar
 
 Islemler uzun surebildigi icin her biri bir 'is' (job) olarak arka planda
 calisir; tarayici /api/jobs/<id> ile durumunu sorar.
@@ -287,7 +287,7 @@ def notlar_kaydet(istek: NotlarIstek):
 @app.get("/api/onizleme")
 def onizleme(video: str, i: int, metin: str = "", pos: str = "sagalt",
              baslik: str = "", satir: int = 5, at: str | None = None, kay: float = 0.0):
-    """Notun gercek video karesi uzerinde nasil duracagini PNG olarak dondurur."""
+    """Notun gercek video karesi uzerinde nasil duracagini JPEG olarak dondurur."""
     sys.path.insert(0, str(KOK))
     import notes as N
     from PIL import Image
@@ -495,7 +495,7 @@ def uret(istek: UretIstek):
 
 @app.post("/api/parcalar")
 def parcalar_kaydet(istek: ParcaIstek):
-    """Eski uc: sadece kesimi kaydedip uretir. /api/uret'e yonlendirir."""
+    """Eski uc: notlari kaydetmeden kesimi kaydedip uretir. /api/uret'e yonlendirir."""
     return uret(UretIstek(video=istek.video, parcalar=istek.parcalar, hiz=istek.hiz))
 
 
