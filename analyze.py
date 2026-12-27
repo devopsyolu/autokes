@@ -67,6 +67,23 @@ def speech_islands(db, hop, thresh, merge_gap, min_island):
         else: m.append([a,b])
     return [x for x in m if x[1]-x[0] >= min_island]
 
+def dolgu_bul(words, islands, max_dolgu):
+    """Kesilecek dolgu seslerini ve sozsuz uzun sesleri ayirir.
+
+    Kelime icermeyen kisa ses adasi "iii" gibi bir dolgudur, kesilir. Uzunu
+    buyuk ihtimalle Whisper'in kacirdigi konusmadir: kesilmez, bildirilir.
+    Doner: (dolgular, sozsuz_uzun_araliklar)
+    """
+    fillers=[]; sozsuz=[]
+    for a0,b0 in islands:
+        if any(min(b0,w["t1"])-max(a0,w["t0"])>0.03 for w in words): continue
+        if b0-a0 > max_dolgu: sozsuz.append([round(a0,3),round(b0,3)])
+        else: fillers.append({"t0":round(a0,3),"t1":round(b0,3),"why":"kelimesiz ses adasi"})
+    for w in words:
+        if w["w"].lower().strip(".,!?").replace("’","'") in FILLER_TOKENS:
+            fillers.append({"t0":w["t0"],"t1":w["t1"],"why":f"dolgu kelimesi: {w['w']}"})
+    return fillers, sozsuz
+
 def kesimleri_kur(raw, dur, pad, max_gap, min_cut):
     """Ham kesim adaylarindan (kesimler, korunacak araliklar) uretir.
 
@@ -120,6 +137,8 @@ def main():
     p.add_argument("--max-gap", type=float, default=0.00,
                    help="Kesimden sonra bu kadar nefes payi birakilir")
     p.add_argument("--pad", type=float, default=0.07, help="Her kesimin iki yanindaki pay")
+    p.add_argument("--max-dolgu", type=float, default=1.0,
+                   help="Bundan uzun kelimesiz ses dolgu sayilmaz, videoda kalir (sn)")
     p.add_argument("--thresh", type=float, default=None, help="Elle dB esigi (varsayilan: otomatik)")
     p.add_argument("--lowconf", type=float, default=0.55)
     p.add_argument("-o","--out", default=None)
@@ -166,16 +185,7 @@ def main():
 
     print(f"[4/4] Kesim listesi ({len(words)} kelime, {len(islands)} ses adasi)", file=sys.stderr)
 
-    # --- Dolgu sesi: kelime iceremeyen ses adasi ---
-    fillers=[]
-    for a0,b0 in islands:
-        ov=[w for w in words if max(0,min(b0,w["t1"])-max(a0,w["t0"]))>0.03]
-        if not ov:
-            fillers.append({"t0":round(a0,3),"t1":round(b0,3),"why":"kelimesiz ses adasi"})
-    # --- Dolgu sesi: transkriptte filler kelimesi ---
-    for w in words:
-        if w["w"].lower().strip(".,!?").replace("’","'") in FILLER_TOKENS:
-            fillers.append({"t0":w["t0"],"t1":w["t1"],"why":f"dolgu kelimesi: {w['w']}"})
+    fillers,sozsuz=dolgu_bul(words,islands,a.max_dolgu)
 
     # --- Kesimler: adalar arasi bosluklar + dolgu bolgeleri ---
     raw=[]
@@ -193,7 +203,7 @@ def main():
          "saved":round(saved,3),"threshold_db":round(thresh,1),"lufs":lufs,"model":a.model,
          "transcript":" ".join(w["w"] for w in words),
          "words":words,"islands":[[round(x,3) for x in i] for i in islands],
-         "cuts":cuts,"keeps":keeps,"low_confidence":lowconf}
+         "cuts":cuts,"keeps":keeps,"low_confidence":lowconf,"sozsuz":sozsuz}
     outp=Path(a.out) if a.out else outdir/f"{stem}.cuts.json"
     outp.write_text(json.dumps(res,ensure_ascii=False,indent=1))
 
@@ -205,6 +215,9 @@ def main():
     if lowconf:
         print(f"  ! {len(lowconf)} dusuk guvenli kelime (gozden gecir): "
               + ", ".join("%s@%.1fs" % (w['w'], w['t0']) for w in lowconf[:6]))
+    if sozsuz:
+        print(f"  ! {len(sozsuz)} yerde ses var ama soz bulunamadi, videoda birakildi: "
+              + ", ".join(f"{b:.1f}-{e:.1f}s" for b,e in sozsuz[:6]))
     print(f"  -> {outp}")
 
 if __name__=="__main__": main()

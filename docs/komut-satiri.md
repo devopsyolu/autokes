@@ -26,8 +26,8 @@ docker compose exec autokes python onayla.py  /media/kayit.notlar.taslak.yaml
 docker compose exec autokes python notes.py   /media/kayit.cuts.json /media/kayit.notlar.yaml
 ```
 
-Sonuç: `kayit.notlu.mp4`. `oner.py` taslağın üzerine yazar; doldurduğun taslak
-varken yeniden çalıştırma.
+Sonuç: `kayit.notlu.mp4`. `oner.py` yeniden çalışınca doldurduğun taslağı
+`.yedek1.yaml` adıyla saklar.
 
 ## Sık kullanılan ayarlar
 
@@ -36,6 +36,7 @@ varken yeniden çalıştırma.
 | `analyze.py` | `--model medium` | daha doğru, daha yavaş transkript |
 | | `--pad 0.12` | kesim kenarlarında daha çok pay |
 | | `--max-gap 0.15` | her kesimden sonra nefes payı |
+| | `--max-dolgu 1.5` | bu süreye kadar kelimesiz sesleri keser (varsayılan 1 sn) |
 | | `--thresh -45` | sessizlik eşiğini elle verir (dB) |
 | `render.py` | `--hiz 1.15` | videoyu hızlandırır (0.5 – 3.0) |
 | | `--target-lufs -14` | ses hedefi (varsayılan -16) |

@@ -30,6 +30,12 @@ class Kesim(unittest.TestCase):
         _, keeps = analyze.kesimleri_kur(raw, 5.0, 0.07, 0.0, 0.18)
         self.assertEqual(keeps, [[0.0, 1.0], [3.0, 5.0]])
 
+    def test_yaziya_dokulmeyen_konusma_kesilmez(self):
+        w = [{"w": "merhaba", "t0": 0.0, "t1": 1.0, "p": 1}]
+        dolgu, sozsuz = analyze.dolgu_bul(w, [[0.0, 1.0], [2.0, 2.5], [4.0, 8.5]], 1.0)
+        self.assertEqual([(f["t0"], f["t1"]) for f in dolgu], [(2.0, 2.5)])
+        self.assertEqual(sozsuz, [[4.0, 8.5]])
+
     def test_filtre_dosyadan_okunur(self):
         with tempfile.TemporaryDirectory() as d:
             arg = render.filtre_argumani("x" * 200_000, Path(d) / "f.txt")
@@ -59,6 +65,19 @@ class Capa(unittest.TestCase):
         w = kelimeler("bu konu çok önemli evet sonra bu konu çok önemli değil")
         d = {"words": w, "keeps": [[0, 5], [6, 11]]}
         self.assertEqual(notes.find_anchor(w, bolum.adaylar(d, 1, 5)[1]["capa"])[0], 6)
+
+
+class Taslak(unittest.TestCase):
+    def test_doldurulan_taslak_saklanir(self):
+        with tempfile.TemporaryDirectory() as d:
+            t = Path(d) / "x.notlar.taslak.yaml"
+            t.write_text('- text: ""\n')
+            self.assertIsNone(notes.taslagi_yedekle(t, "text"))
+            for n in (1, 2):
+                t.write_text(f'- text: "emek {n}"\n')
+                yedek = notes.taslagi_yedekle(t, "text")
+                self.assertEqual(yedek.name, f"x.notlar.taslak.yedek{n}.yaml")
+                self.assertIn(f"emek {n}", yedek.read_text())
 
 
 class Puan(unittest.TestCase):

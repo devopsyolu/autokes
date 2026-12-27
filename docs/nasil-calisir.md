@@ -40,8 +40,9 @@ Kendi alanının terimlerini `oner.py` içindeki `TERIM` listesine ekleyebilirsi
 
 - **Dolgu kelimeleri de kesilir:** "yani", "şey", "hani", "işte", "falan" gibi.
   İstemiyorsan `analyze.py` içindeki `FILLER_TOKENS` listesinden çıkar.
-- **Whisper'ın hiç yazıya dökmediği konuşma da kesilir**, çünkü kelimesiz ses
-  dolgu sayılır. Beklenenden çok kesildiyse Manuel kesim'de **Videoya geri ekle**.
+- **Whisper bazen bir cümleyi hiç yazıya dökmez.** 1 saniyeden uzun kelimesiz
+  sesler bu yüzden videoda bırakılır ve uyarı gösterilir. Daha kısa olanlar
+  dolgu sayılıp kesilir.
 - **"ııı", "eee" sesleri her zaman yakalanmaz.** Whisper bunları bazen yandaki
   kelimeye katar.
 - **Transkript hatasız değildir.** Türkçede `medium` modeli daha doğrudur.

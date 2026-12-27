@@ -22,7 +22,7 @@ from pathlib import Path
 
 # notes.py'deki capa bulma ve zaman tasima islerini tekrar yazmiyoruz.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from notes import capa_sozu, find_anchor, remap, video_bul
+from notes import capa_sozu, find_anchor, remap, taslagi_yedekle, video_bul
 
 # YouTube kurallari (2026): ilk bolum 00:00 olmali, en az 3 bolum
 # gerekir ve her bolum en az 10 saniye surmeli. Bunlari kontrol ediyoruz.
@@ -98,6 +98,8 @@ def taslak_yaz(d, yol, en_az_ara, kac):
         satir.append(f"- at: {json.dumps(capa, ensure_ascii=False)}")
         satir.append(f'  baslik: "{"Giriş" if i == 0 else ""}"')
         satir.append("")
+    yedek = taslagi_yedekle(yol, "baslik")
+    if yedek: print(f"  ! doldurdugun eski taslak saklandi -> {yedek.name}")
     Path(yol).write_text("\n".join(satir))
     print(f"{len(ad)} bolum onerisi -> {yol}")
     for a in ad:

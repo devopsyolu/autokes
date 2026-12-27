@@ -201,6 +201,7 @@ def proje(video: str):
               "kesilen": j["saved"], "kesim_sayisi": len(j["cuts"]),
               "lufs": j.get("lufs"), "esik": j.get("threshold_db"),
               "transkript": j.get("transcript",""),
+              "sozsuz": j.get("sozsuz", []),
               "dusuk_guvenli": j.get("low_confidence", []),
               "hiz": float(j.get("hiz", 1.0)),
               # Kesik/notlu video diskteki kesim listesiyle ayni mi? Degilse

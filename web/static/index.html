@@ -245,6 +245,12 @@ function ciz(){
         Bunları çapa olarak kullanma, not metninde de düzelt.</div>`;
     }
 
+    if (p.sozsuz?.length){
+      h += `<div class="uyari"><b>Ses var ama söz bulunamadı:</b>
+        ${p.sozsuz.map(([a,b])=>`${a.toFixed(1)}–${b.toFixed(1)}s`).join(' · ')}<br>
+        Konuşma olabilir diye videoda bırakıldı. Dinle, gereksizse Manuel kesim'de at.</div>`;
+    }
+
     h += `<h2>1 · Notlar <span style="text-transform:none;font-weight:400">
           — onayladıkların ekrana çıkar</span></h2>`;
     h += p.notlar.length

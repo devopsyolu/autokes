@@ -15,7 +15,7 @@ Hicbir not sen onaylamadan ekrana cikmaz -> bkz. onayla.py
 import argparse, json, re, unicodedata
 from pathlib import Path
 
-from notes import capa_sozu
+from notes import capa_sozu, taslagi_yedekle
 
 # Kisisel gorus bildiren kaliplar
 GORUS = ["bence","bana göre","düşünüyorum","inanıyorum","hissiyat","görüş",
@@ -123,6 +123,8 @@ def main():
     cutsp=Path(a.cuts)
     stem=cutsp.name[:-len(".cuts.json")] if cutsp.name.endswith(".cuts.json") else cutsp.stem
     out=Path(a.out) if a.out else cutsp.parent/f"{stem}.notlar.taslak.yaml"
+    yedek=taslagi_yedekle(out,"text")
+    if yedek: print(f"  ! doldurdugun eski taslak saklandi -> {yedek.name}")
     out.write_text("\n".join(satirlar))
     print(f"{len(cumleler)} cumle tarandi, {len(adaylar)} aday bulundu, "
           f"{len(secilen)} oneri yazildi.\n")

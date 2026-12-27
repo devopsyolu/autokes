@@ -53,6 +53,23 @@ def find_anchor(words, phrase):
         if x and (toks[0] in x or x in toks[0]): return i,i
     return None
 
+def taslagi_yedekle(yol, alan):
+    """Elle doldurulmus taslagin uzerine yazilmasin diye onu yeniden adlandirir.
+
+    Bos taslak yedeklenmez. Doner: yedegin yolu ya da None.
+    """
+    import yaml
+    yol=Path(yol)
+    if not yol.exists(): return None
+    try:
+        dolu=any(str(x.get(alan) or "").strip() not in ("","Giriş")
+                 for x in yaml.safe_load(yol.read_text()) or [])
+    except Exception: dolu=True          # okunamiyorsa elle degismistir
+    if not dolu: return None
+    n=1
+    while (yedek:=yol.with_name(f"{yol.stem}.yedek{n}.yaml")).exists(): n+=1
+    return yol.rename(yedek)
+
 def remap(t, keeps):
     acc=0.0
     for s,e in keeps:
