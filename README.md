@@ -714,3 +714,6 @@ pull request gönder:
 git switch -c degisiklik-adi
 git push -u origin degisiklik-adi
 ```
+
+Her PR'da CI uygulamayı kurup kısa bir videoyla dener
+([ayrıntı](.github/workflows/README.md)). Kırmızı PR'ı merge etme.

@@ -1,7 +1,6 @@
 # Dependabot: bagimliliklar icin ayda bir guncelleme PR'i acar.
 #
 # Kapsam disi (bilerek):
-#   - github-actions : depoda workflow yok; eklenirse buraya da ekle.
 #   - docker-compose : disaridan imaj cekmiyor, Dockerfile'i derliyor.
 version: 2
 updates:
@@ -19,8 +18,14 @@ updates:
       python-paketleri:
         patterns: ["*"]
 
-  # Dockerfile icindeki python:3.14-slim
+  # Dockerfile icindeki python imaji
   - package-ecosystem: docker
+    directory: "/"
+    schedule:
+      interval: monthly
+
+  # .github/workflows icindeki action'lar
+  - package-ecosystem: github-actions
     directory: "/"
     schedule:
       interval: monthly

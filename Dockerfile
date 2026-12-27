@@ -1,5 +1,6 @@
 # autokes — video kurgu araci + web arayuzu
-FROM python:3.15-slim
+# 3.15 icin onnxruntime (faster-whisper bagimliligi) paketi henuz yok.
+FROM python:3.14-slim
 
 # ffmpeg: video kesme/birlestirme.  fonts-dejavu: not kartlarindaki yazi tipi
 # (Turkce karakterleri destekler).  Ikisi de zorunlu.
