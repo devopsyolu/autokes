@@ -43,8 +43,7 @@ docker-compose.yml
 
 # --- Belgeler ve kabuk betikleri ---
 # Bunlar HOST tarafinda calisir (kur.sh, arayuz.sh...), imajda degil.
-README.md
-*.md
+**/*.md
 *.sh
 
 # --- Video dosyalari ---

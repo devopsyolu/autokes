@@ -6,7 +6,7 @@ kırmızı olur.
 
 ```mermaid
 flowchart LR
-    PR[PR] --> D[docker: Dockerfile] --> T[duman testi]
+    PR[PR] --> D[docker: docker compose] --> T[duman testi]
     PR --> Y[yerel: Python 3.12] --> T
     T --> S{geçti mi?}
     S -->|evet| M[merge et]

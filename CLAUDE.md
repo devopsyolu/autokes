@@ -22,7 +22,9 @@ flowchart LR
 ```
 
 - Python 3.12+, faster-whisper, Pillow, ffmpeg.
-- `./arayuz.sh` yerelde (Metal GPU), `docker compose up -d --build` Docker'da çalıştırır.
+- Uygulamayı çalıştırmanın **asıl yöntemi** `docker compose up -d --build`. Belgelerde
+  ve örneklerde önce bunu kullan; scriptler için `docker compose exec autokes python ...`.
+- `./arayuz.sh` yalnızca isteğe bağlı yerel moddur (Mac'te Metal GPU).
 - Notlar ve bölümler zamana değil **söze** bağlanır; bu tasarımı bozma.
 - Kod, yorum ve belgeler Türkçedir. Kod yorumlarında ASCII harf kullanılır (`degisti`).
 
@@ -43,6 +45,7 @@ flowchart LR
 - README **en fazla 1-2 dakikada** okunmalı (yaklaşık 200-400 kelime): kısa özet.
 - Sade yaz, sadece güncel bilgi koy. Eski davranışı ve değişiklik geçmişini anlatma.
 - Akışı veya yapıyı **her zaman Mermaid diyagramıyla** görselleştir.
+- Ayrıntıyı ana README'ye ekleme; `docs/` altındaki ilgili sayfaya yaz.
 - En az bir çalışan örnek ver: komut ve beklenen sonuç.
 
 Şablon:
