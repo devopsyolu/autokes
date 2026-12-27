@@ -66,7 +66,9 @@
     .sar.yankapali{grid-template-columns:0 minmax(0,1fr) 380px}
   }
   @media(max-width:1180px){
-    .sar,.sar.yankapali{grid-template-columns:minmax(0,1fr)}
+    .sar,.sar.yankapali,.sar.sagkapali,.sar.yankapali.sagkapali{
+       grid-template-columns:minmax(0,1fr)}
+    .sar.yankapali .yan,.sar.sagkapali .sag{display:none}
     .yan,.sag{position:static;height:auto;border:0}
     .sar .yan{border-bottom:1px solid var(--cizgi)}
   }
@@ -74,6 +76,23 @@
   h2{font-size:15px;text-transform:uppercase;letter-spacing:.8px;
      color:var(--soluk);margin:26px 0 12px;font-weight:600}
   h2:first-child{margin-top:0}
+  /* Katlanabilir bolgeler: her birinin soluk bir rengi var (--renk). */
+  .bolge{--renk:#90a4ae;margin:0 0 18px;padding:12px 16px 4px;border-radius:14px;
+       border-left:3px solid color-mix(in srgb,var(--renk) 55%,transparent);
+       background:color-mix(in srgb,var(--renk) 6%,transparent)}
+  .bolge-notlar{--renk:#4fc3f7}
+  .bolge-kesim{--renk:#ffb74d}
+  .bolge-sonuc{--renk:#81c784}
+  .bolge-bolumler{--renk:#b39ddb}
+  .bolge-transkript{--renk:#f48fb1}
+  .bolge h2{margin:0 0 10px}
+  .bolge h2 button{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;
+       color:color-mix(in srgb,var(--renk) 75%,var(--yazi))}
+  .bolge h2 button:focus-visible{outline:2px solid var(--renk);outline-offset:3px;border-radius:5px}
+  .bolge h2 button::before{content:'▼';display:inline-block;width:22px;font-size:11px;vertical-align:1px}
+  .bolge.kapali h2 button::before{content:'▶'}
+  .bolge h2 button span{color:var(--soluk)}
+  .bolge.kapali .bolgeic{display:none}
   .vid{padding:10px 12px;border-radius:9px;cursor:pointer;margin-bottom:5px;
        border:1px solid transparent;font-size:13.5px}
   .vid:hover{background:var(--kart)}
@@ -151,6 +170,8 @@
           title="Video listesini aç/kapat">&#9776;</button>
   <h1>autokes</h1>
   <span>boşlukları kes · önemli anlara not düş</span>
+  <button class="ikincil ufak" id="sagDugme" style="margin-left:auto"
+          onclick="sagAcKapa()">Önizlemeyi gizle</button>
 </header>
 
 <div id="band"></div>
@@ -195,7 +216,7 @@ async function videolariYukle(){
 async function videoSec(ad){
   secili = ad; aralik = {bas:null, son:null}; parcalar = null; parcalarIlk = null; bolumler = null;
   try{ localStorage.setItem('autokes_video', ad); }catch(e){}
-  sagSekme = 'orijinal'; sagYuklu = null; sagGoster();
+  sagSekme = 'orijinal'; sagYuklu = null;
   await videolariYukle(); await projeYukle();
 }
 
@@ -208,6 +229,28 @@ async function projeYukle(){
     await parcalariYukle(); ciz(); sagCiz(); sagOzetCiz();
     await bolumleriYukle(false); ciz();
   }
+}
+
+// ------------------------------------------------- katlanabilir bolgeler
+// Kapali bolgeler hafizada tutulur, yenileyince ayni kalir.
+let kapaliBolgeler = [];
+try{ kapaliBolgeler = JSON.parse(localStorage.getItem('autokes_kapali')) || []; }catch(e){}
+
+// '<h2>baslik</h2>icerik' alir, basligi ac/kapa dugmesine cevirir.
+function bolge(ad, html){
+  if(!html) return '';
+  const [bas, ...ic] = html.split('</h2>'), kapali = kapaliBolgeler.includes(ad);
+  return `<section class="bolge bolge-${ad} ${kapali?'kapali':''}" id="bolge-${ad}">
+    <h2><button aria-expanded="${!kapali}" title="Aç/kapat"
+        onclick="bolgeAcKapa('${ad}')">${bas.replace('<h2>','')}</button></h2>
+    <div class="bolgeic">${ic.join('</h2>')}</div></section>`;
+}
+function bolgeAcKapa(ad){
+  const el=$('#bolge-'+ad), kapali=el.classList.toggle('kapali');
+  el.querySelector('h2 button').setAttribute('aria-expanded', !kapali);
+  kapaliBolgeler = kapaliBolgeler.filter(x=>x!==ad);
+  if(kapali) kapaliBolgeler.push(ad);
+  try{ localStorage.setItem('autokes_kapali', JSON.stringify(kapaliBolgeler)); }catch(e){}
 }
 
 function ciz(){
@@ -251,14 +294,14 @@ function ciz(){
         Konuşma olabilir diye videoda bırakıldı. Dinle, gereksizse Manuel kesim'de at.</div>`;
     }
 
-    h += `<h2>1 · Notlar <span style="text-transform:none;font-weight:400">
+    let nt = `<h2>1 · Notlar <span style="text-transform:none;font-weight:400">
           — onayladıkların ekrana çıkar</span></h2>`;
-    h += p.notlar.length
+    nt += p.notlar.length
        ? p.notlar.map((n,i)=>notKarti(n,i)).join('')
        : `<div class="kart"><p style="margin:0">Öneri çıkmadı. Elle not ekleyebilirsin.</p></div>`;
 
     const onayliSayi = p.notlar.filter(n=>n.onay).length;
-    h += `<div class="satir" style="margin:16px 0 26px">
+    nt += `<div class="satir" style="margin:16px 0 14px">
        <button class="ikincil" onclick="notEkle()">+ Elle not ekle</button>
        <button class="ikincil" onclick="kaydet()">Notları kaydet</button>
        <span style="color:var(--soluk);font-size:13px">
@@ -266,12 +309,13 @@ function ciz(){
          tek düğmeyle</b> üretilir.</span>
      </div>`;
 
-    h += manuelKesimBolumu();
+    h += bolge('notlar', nt);
+    h += bolge('kesim', manuelKesimBolumu());
 
     if (p.notlu || p.kesik){
       const hangi = p.notlu ? 'Notlu' : 'Kesilmiş';
       const dosya = p.ad.replace(/\.[^.]+$/, p.notlu ? '.notlu.mp4' : '.kesik.mp4');
-      h += `<h2>3 · Sonuç</h2><div class="kart">
+      h += bolge('sonuc', `<h2>3 · Sonuç</h2><div class="kart">
         <div class="satir">
           <div style="margin-right:auto">
             <b>${hangi}</b> video hazır — sağdaki önizleme panelinde oynatılıyor.
@@ -282,22 +326,26 @@ function ciz(){
           <a href="/api/dosya?ad=${encodeURIComponent(dosya)}" download
              style="text-decoration:none"><button class="ikincil">İndir</button></a>
         </div>
-      </div>`;
+      </div>`);
     }
 
-    h += bolumBolumu();
+    h += bolge('bolumler', bolumBolumu());
 
     if (p.transkript){
       const kel = p.transkript.trim().split(/\s+/).length;
-      h += `<h2>Transkript</h2>
+      h += bolge('transkript', `<h2>Transkript</h2>
+        <div class="satir" style="margin-bottom:10px">
+          <button class="ufak" onclick="transkriptKopyala()">Transkripti kopyala</button>
+          <span style="color:var(--soluk);font-size:12.5px">ya da metinden bir söz seçip kopyala</span>
+        </div>
         <div class="kart" style="padding:0">
           <pre class="metin">${esc(p.transkript)}</pre>
         </div>
         <div style="color:var(--soluk);font-size:12.5px;margin:-6px 0 20px">
           ${kel} kelime — notlara çapa seçerken buradan bir söz kopyala.
-        </div>`;
+        </div>`);
     }
-    h += sonIsGunlugu();
+    h += bolge('gunluk', sonIsGunlugu());
   }
   $('#ana').innerHTML = h;
   if ($('.parcalist')) $('.parcalist').scrollTop = kaydir;
@@ -844,12 +892,18 @@ async function bolumKaydet(){
 }
 
 function bolumKopyala(){
-  const t=$('#bolumMetin'); if(!t) return;
-  t.select();
-  (navigator.clipboard?.writeText(t.value) ?? Promise.reject())
-    .then(()=>bildir('Bölüm listesi panoya kopyalandı.'))
-    .catch(()=>{ try{ document.execCommand('copy'); bildir('Kopyalandı.'); }
-                 catch(e){ bildir('Kopyalanamadı — metni elle seç.'); } });
+  const t=$('#bolumMetin'); if(t) kopyala(t.value, 'Bölüm listesi panoya kopyalandı.');
+}
+function transkriptKopyala(){ kopyala(proje.transkript.trim(), 'Transkript panoya kopyalandı.'); }
+
+// Pano izni yoksa gizli bir metin kutusuyla dener.
+async function kopyala(metin, mesaj){
+  try{ await navigator.clipboard.writeText(metin); return bildir(mesaj); }catch(e){}
+  const k=document.createElement('textarea');
+  k.value=metin; k.style.cssText='position:fixed;opacity:0';
+  document.body.appendChild(k); k.select();
+  const oldu=document.execCommand('copy'); k.remove();
+  bildir(oldu ? mesaj : 'Kopyalanamadı — metni elle seç.');
 }
 
 // ------------------------------------------------- yan menu ac/kapa
@@ -859,7 +913,8 @@ function yanAcKapa(){
   try{ localStorage.setItem('autokes_yan', el.classList.contains('yankapali')?'1':'0'); }catch(e){}
 }
 function yanGeriYukle(){
-  try{ if(localStorage.getItem('autokes_yan')==='1') $('#sar').classList.add('yankapali'); }
+  try{ if(localStorage.getItem('autokes_yan')==='1') $('#sar').classList.add('yankapali');
+       if(localStorage.getItem('autokes_sag')==='1') sagGizle(); }
   catch(e){}
 }
 
@@ -919,8 +974,16 @@ function sagCiz(){
   sagOzetCiz();
 }
 function sagSekmeSec(k){ sagSekme=k; sagCiz(); }
-function sagGizle(){ $('#sar').classList.add('sagkapali'); }
-function sagGoster(){ $('#sar').classList.remove('sagkapali'); }
+// Ust cubuktaki dugme paneli geri getirir; tercih hafizada tutulur.
+function sagAyarla(kapali){
+  $('#sar').classList.toggle('sagkapali', kapali);
+  $('#sagDugme').textContent = kapali ? 'Önizlemeyi göster' : 'Önizlemeyi gizle';
+  if(kapali){ clearInterval(window._dur); $('#oynatici')?.pause(); }
+  try{ localStorage.setItem('autokes_sag', kapali?'1':'0'); }catch(e){}
+}
+function sagGizle(){ sagAyarla(true); }
+function sagGoster(){ sagAyarla(false); }
+function sagAcKapa(){ sagAyarla(!$('#sar').classList.contains('sagkapali')); }
 
 // --------------------------------------------------- is hafizasi
 // Calisan is tarayici hafizasina yazilir. Sayfayi yenilersen ya da
@@ -975,7 +1038,7 @@ function isTakip(jid, geriDonus){
       // sonucu dogrudan goster
       if (j.durum!=='hata' && proje){
         sagSekme = proje.notlu ? 'notlu' : (proje.kesik ? 'kesik' : 'orijinal');
-        sagGoster(); sagCiz();
+        sagCiz();
       }
     }
   };

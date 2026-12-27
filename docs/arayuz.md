@@ -12,6 +12,16 @@ flowchart LR
 Kesim ve hız değişmediyse yalnızca notları yeniden basar, bu çok daha kısa sürer.
 Sayfayı yenilersen süren işe geri dönersin; sunucu yeniden başlarsa iş kaybolur.
 
+## Görünüm
+
+- **Bölge başlığına tıkla:** Notlar, Manuel kesim, Sonuç, Bölümler ve Transkript
+  açılıp kapanır. Her bölgenin kendi soluk rengi vardır.
+- **Önizlemeyi gizle / göster** (sağ üst): video panelini kapatır, geri getirir.
+- **☰** (sol üst): video listesini açıp kapatır.
+- **Transkripti kopyala:** metnin tamamını panoya alır.
+
+Tercihler tarayıcıda hatırlanır.
+
 ## Manuel kesim
 
 Her satır videoda **kalan** bir parçadır.
