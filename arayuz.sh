@@ -12,7 +12,7 @@ D="$(cd "$(dirname "$0")" && pwd)"
 PORT="${1:-8080}"
 [ -x "$D/.venv/bin/python" ] || { echo "Once ./kur.sh calistir."; exit 1; }
 "$D/.venv/bin/python" -c "import fastapi" 2>/dev/null \
-  || "$D/.venv/bin/python" -m pip install -q -r "$D/web/requirements-web.txt"
+  || uv pip install -q --python "$D/.venv/bin/python" -r "$D/web/requirements-web.txt"
 
 # Videolarin durdugu klasor: once MEDYA degiskeni, sonra .env dosyasi
 # (Docker ile ayni), ikisi de yoksa autokes'in bir ustu.

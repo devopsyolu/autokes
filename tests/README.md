@@ -1,7 +1,8 @@
 # tests
 
-Uygulamayı gerçek bir videoyla baştan sona deneyen duman testi. Paket
-güncellemeleri bir şeyi bozduysa CI'da burada ortaya çıkar.
+İki tür test var: **birim testleri** daha önce çıkmış hataların geri
+gelmediğini saniyeler içinde dener, **duman testi** uygulamayı gerçek bir
+videoyla baştan sona çalıştırır. İkisi de CI'da çalışır.
 
 ```mermaid
 flowchart LR
@@ -10,7 +11,13 @@ flowchart LR
 
 ## Örnek
 
-Arayüz çalışırken, medya klasöründeki kısa bir konuşma videosuyla:
+Birim testleri (video gerekmez, sonunda `OK` yazar):
+
+```bash
+.venv/bin/python -m unittest discover -s tests
+```
+
+Duman testi. Arayüz çalışırken, medya klasöründeki kısa bir konuşma videosuyla:
 
 ```bash
 python3 tests/duman.py http://localhost:8080 deneme.mp4
@@ -26,4 +33,5 @@ Her adım için `ok` satırı, sonunda `Hepsi gecti.` yazar. Bir adım bozuksa
 
 | dosya | iş |
 |---|---|
-| `duman.py` | testin kendisi, ek paket istemez |
+| `test_birim.py` | birim testleri |
+| `duman.py` | duman testi, ek paket istemez |

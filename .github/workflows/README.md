@@ -24,4 +24,4 @@ Sonuçları terminalden görmek için: `gh pr checks`
 
 | dosya | iş |
 |---|---|
-| `ci.yml` | shellcheck, kurulum ve [duman testi](../../tests/README.md) |
+| `ci.yml` | shellcheck, kurulum, [birim testleri ve duman testi](../../tests/README.md) |

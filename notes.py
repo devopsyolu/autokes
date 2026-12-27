@@ -14,7 +14,7 @@ Neden PNG kart: Homebrew'un ffmpeg'i libass/freetype olmadan derleniyor,
 yani 'subtitles' ve 'drawtext' filtreleri yok (Docker'daki Debian'da var). PNG + overlay her
 ffmpeg derlemesinde calisir ve yuvarlak kose / saydamlik serbest olur.
 """
-import argparse, json, re, subprocess, sys, textwrap, unicodedata
+import argparse, json, re, subprocess, sys, unicodedata
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
@@ -37,7 +37,8 @@ CORNERS = {"sagust":("r","t"),"sagalt":("r","b"),"solust":("l","t"),
            "solalt":("l","b"),"altorta":("c","b"),"ustorta":("c","t")}
 
 def norm(s):
-    s=unicodedata.normalize("NFKC",s).lower().replace("ı","i").replace("İ","i").replace("’","'")
+    # 'İ' once cevrilir: lower() onu iki karaktere boler ve capa bulunamaz.
+    s=unicodedata.normalize("NFKC",s).replace("İ","i").lower().replace("ı","i").replace("’","'")
     return re.sub(r"[^\w\s']"," ",s,flags=re.UNICODE)
 
 def find_anchor(words, phrase):
@@ -74,6 +75,18 @@ def not_ani(d, nt, lead=0.2):
     hiz=float(d.get("hiz",1.0)) or 1.0
     return max(0.0, remap(t0,d["keeps"])/hiz-lead+float(nt.get("kay") or 0))
 
+def capa_sozu(words, i, en_az=2, en_cok=12):
+    """i. kelimeden baslayan ve ilk eslesmesi yine i olan en kisa soz.
+
+    Ayni soz daha once de gectiyse uzatir; yoksa not ilk gectigi yere gider.
+    """
+    for n in range(en_az,en_cok+1):
+        if i+n>len(words): break
+        soz=" ".join(w["w"] for w in words[i:i+n]).strip(" .,!?")
+        m=find_anchor(words,soz)
+        if m and m[0]==i: return soz
+    return None
+
 def capa_uret(d, an, lead=0.2):
     """Final videodaki 'an' icin capa sozu + kaydirma onerir.
 
@@ -84,13 +97,10 @@ def capa_uret(d, an, lead=0.2):
     adaylar=[(abs(remap(w["t0"],keeps)/hiz-(an+lead)),i) for i,w in enumerate(words)
              if any(s-0.05<=w["t0"]<=e for s,e in keeps)]
     for _,i in sorted(adaylar)[:12]:
-        for n in range(2,9):
-            if i+n>len(words): break
-            soz=" ".join(w["w"] for w in words[i:i+n]).strip(" .,!?")
-            m=find_anchor(words,soz)
-            if m and m[0]==i:
-                kay=round(an+lead-remap(words[i]["t0"],keeps)/hiz,1)
-                return {"at":soz,"kay":0.0 if abs(kay)<0.15 else kay}
+        soz=capa_sozu(words,i)
+        if soz:
+            kay=round(an+lead-remap(words[i]["t0"],keeps)/hiz,1)
+            return {"at":soz,"kay":0.0 if abs(kay)<0.15 else kay}
     return None
 
 def load_font(path,size):
@@ -243,6 +253,9 @@ def main():
             m=find_anchor(words,str(nt.get("at","")))
             if not m: report.append(f"  ! BULUNAMADI '{nt.get('at')}' -> not {i} atlandi"); continue
             t0=words[m[0]]["t0"]; how="capa: "+" ".join(w["w"] for w in words[m[0]:m[1]+1])
+            if m[1]-m[0]+1 < len(norm(str(nt.get("at",""))).split()):
+                uyari.append(f"  ! not {i}: capanin tamami bulunamadi, ilk kelimesinin "
+                             f"gectigi yer kullanildi ({t0:.1f}s) -- yerini kontrol et")
         kay=float(nt.get("kay") or 0)
         if kay: how+=f"  (kaydirma {kay:+.1f}s)"
         st=max(0.0,t0-a.lead+kay) if a.raw_timeline else not_ani(d,nt,a.lead)

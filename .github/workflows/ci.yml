@@ -67,11 +67,12 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: matrix.ortam == 'yerel'
 
-      - name: Yerel baslat
+      - name: Yerel kur, birim testleri calistir ve baslat
         if: matrix.ortam == 'yerel'
         run: |
           uv venv --python 3.12 .venv
           uv pip install -r requirements.txt -r web/requirements-web.txt
+          .venv/bin/python -m unittest discover -s tests
           MEDYA="$MEDYA_DIZINI" nohup ./arayuz.sh 8080 > sunucu.log 2>&1 &
 
       - name: Duman testi

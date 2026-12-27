@@ -167,6 +167,8 @@
 
 <script>
 const $ = s => document.querySelector(s);
+// Dosya adi, transkript ve notlar HTML'e her zaman bundan gecerek girer.
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
 let secili = null, proje = null, isId = null, zamanlayici = null,
     parcalar = null, parcalarIlk = null, damga = 0, bolumler = null,
     kelimeler = [], aralik = {bas:null, son:null};
@@ -180,8 +182,8 @@ const api = async (u, o) => {
 async function videolariYukle(){
   const vs = await api('/api/videolar');
   $('#videolar').innerHTML = vs.length ? vs.map(v => `
-    <div class="vid ${v.ad===secili?'secili':''}" onclick="videoSec('${v.ad}')">
-      <div class="ad">${v.ad}</div>
+    <div class="vid ${v.ad===secili?'secili':''}" data-ad="${esc(v.ad)}" onclick="videoSec(this.dataset.ad)">
+      <div class="ad">${esc(v.ad)}</div>
       <span class="rozet">${v.boyut_mb} MB</span>
       ${v.ikizler?.length ? `<span class="rozet ikiz" title="Aynı kaydın ${v.ikizler.join('/')} kopyası da var; aynı veri olduğu için gizlendi">+${v.ikizler.join('+')}</span>` : ''}
       <span class="rozet ${v.analiz?'ok':''}">analiz</span>
@@ -211,7 +213,7 @@ async function projeYukle(){
 function ciz(){
   const p = proje;
   const kaydir = $('.parcalist')?.scrollTop || 0;   // liste basa sarmasin
-  let h = `<h2>${p.ad}</h2>`;
+  let h = `<h2>${esc(p.ad)}</h2>`;
 
   if (!p.analiz){
     h += `<div class="kart">
@@ -239,7 +241,7 @@ function ciz(){
 
     if (p.dusuk_guvenli?.length){
       h += `<div class="uyari"><b>Şu kelimelerden emin değil:</b>
-        ${p.dusuk_guvenli.map(w=>`${w.w} (${w.t0}s)`).join(' · ')}<br>
+        ${p.dusuk_guvenli.map(w=>`${esc(w.w)} (${w.t0}s)`).join(' · ')}<br>
         Bunları çapa olarak kullanma, not metninde de düzelt.</div>`;
     }
 
@@ -267,7 +269,7 @@ function ciz(){
         <div class="satir">
           <div style="margin-right:auto">
             <b>${hangi}</b> video hazır — sağdaki önizleme panelinde oynatılıyor.
-            <div style="color:var(--soluk);font-size:12.5px;margin-top:3px">${dosya}</div>
+            <div style="color:var(--soluk);font-size:12.5px;margin-top:3px">${esc(dosya)}</div>
           </div>
           <button class="ikincil" onclick="sagGoster();sagSekmeSec('${p.notlu?'notlu':'kesik'}')">
             Sağda aç</button>
@@ -283,7 +285,7 @@ function ciz(){
       const kel = p.transkript.trim().split(/\s+/).length;
       h += `<h2>Transkript</h2>
         <div class="kart" style="padding:0">
-          <pre class="metin">${p.transkript}</pre>
+          <pre class="metin">${esc(p.transkript)}</pre>
         </div>
         <div style="color:var(--soluk);font-size:12.5px;margin:-6px 0 20px">
           ${kel} kelime — notlara çapa seçerken buradan bir söz kopyala.
@@ -333,7 +335,7 @@ function manuelKesimBolumu(){
            ['atilan','atılanlar']].map(([k,ad])=>
           `<button class="sekme ${parcaSuzgec===k?'etkin':''}"
                    onclick="parcaSuzgecSec('${k}')">${ad}</button>`).join('')}
-        <input type="search" placeholder="sözde ara…" value="${parcaArama}"
+        <input type="search" placeholder="sözde ara…" value="${esc(parcaArama)}"
                oninput="parcaAramaYap(this.value)">
         <span style="font-size:12.5px;color:var(--soluk);margin-left:auto">
           ${gosterilen.length}/${parcalar.length} satır</span>
@@ -352,7 +354,7 @@ function manuelKesimBolumu(){
           <input type="number" step="0.05" min="0" value="${x.son.toFixed(2)}"
                  onchange="parcaAlan(${i},'son',parseFloat(this.value))">
           <div id="psure${i}" class="${x.acik?'':'atildi'}">${(x.son-x.bas).toFixed(2)}s</div>
-          <div class="soz" title="${(x.metin||'').replace(/"/g,'&quot;')}">${x.metin || '—'}</div>
+          <div class="soz" title="${esc(x.metin)}">${esc(x.metin) || '—'}</div>
           <button class="ufak ikincil" onclick="parcaOynat(${i})">▶ dinle</button>
         </div>`).join('')
         : `<div class="bos" style="padding:28px">Bu süzgece uyan parça yok.</div>`}
@@ -550,6 +552,7 @@ function parcaAramaYap(v){
 }
 
 function parcaAlan(i,k,v){
+  if(Number.isNaN(v)){ ciz(); return; }        // kutu bos birakildi
   parcalar[i][k]=v;
   const el=$('#parca'+i);
   if(el) el.classList.toggle('kapali', !parcalar[i].acik);
@@ -606,12 +609,12 @@ function notKarti(n,i){
   const konumlar = ['sagust','sagalt','solust','solalt','altorta','ustorta'];
   return `<div class="not ${n.onay?'onayli':''}">
     <div>
-      ${n.baglam ? `<div class="baglam">burada diyorsun ki: \u201c${n.baglam}\u201d</div>` : ''}
+      ${n.baglam ? `<div class="baglam">burada diyorsun ki: \u201c${esc(n.baglam)}\u201d</div>` : ''}
       <span class="etiket">Çapa — transkriptten bir söz (zaman değil)</span>
-      <input value="${(n.at||'').replace(/"/g,'&quot;')}" oninput="alan(${i},'at',this.value)">
+      <input value="${esc(n.at)}" oninput="alan(${i},'at',this.value)">
       <span class="etiket">Not metni — en fazla 5 satır</span>
       <textarea oninput="alan(${i},'text',this.value)"
-        placeholder="Ekranda görünecek yorumun…">${n.text||''}</textarea>
+        placeholder="Ekranda görünecek yorumun…">${esc(n.text)}</textarea>
       <div class="sayac" id="sayac${i}">&nbsp;</div>
       <div class="satir" style="margin-top:11px">
         <select style="width:130px" onchange="alan(${i},'pos',this.value)">
@@ -640,7 +643,7 @@ function notKarti(n,i){
       </div>
     </div>
     <div>
-      <img id="onz${i}" src="/api/onizleme?video=${encodeURIComponent(proje.ad)}&i=${i}&metin=${encodeURIComponent(n.text||'')}&pos=${n.pos}&satir=5&at=${encodeURIComponent(n.at||'')}&kay=${n.kay||0}"
+      <img id="onz${i}" src="/api/onizleme?video=${encodeURIComponent(proje.ad)}&i=${i}&metin=${encodeURIComponent(n.text||'')}&pos=${n.pos}&satir=5&at=${encodeURIComponent(n.at||'')}&kay=${n.kay||0}${zamanSorgu(n)}"
            onerror="this.style.opacity=.25">
       <div style="color:var(--soluk);font-size:11.5px;margin-top:6px;text-align:center">
         gerçek kare üzerinde önizleme</div>
@@ -649,9 +652,10 @@ function notKarti(n,i){
 }
 
 // ------------------------------------------------ notun zamani
+const zamanSorgu = n => n.t==null ? '' : `&t=${n.t}`;   // elle verilmis 't:' zamani
 const saatYaz = t => `${Math.floor(t/60)}:${(t%60).toFixed(1).padStart(4,'0')}`;
 function notAnYazi(n){
-  if(!(n.at||'').trim()) return 'çapa yok';
+  if(!(n.at||'').trim() && n.t==null) return 'çapa yok';
   if(n.an===undefined) return '…';
   return n.an==null ? 'çapa bulunamadı' : `${saatYaz(n.an)} → ${saatYaz(n.an+n.dur)}`;
 }
@@ -659,7 +663,7 @@ async function notAnTazele(i){
   const n=proje.notlar[i]; if(!n) return;
   try{
     const r=await api(`/api/not_ani?video=${encodeURIComponent(proje.ad)}`
-      +`&at=${encodeURIComponent(n.at||'')}&kay=${n.kay||0}`);
+      +`&at=${encodeURIComponent(n.at||'')}&kay=${n.kay||0}${zamanSorgu(n)}`);
     n.an=r.an;
   }catch(e){ n.an=null; }
   const j=proje.notlar.indexOf(n), el=$('#an'+j);
@@ -679,7 +683,7 @@ async function notTasi(i){
   try{
     const r=await api(`/api/capa?video=${encodeURIComponent(proje.ad)}&t=${v.currentTime}`
       +`&orijinal=${sagSekme==='orijinal'}`);
-    Object.assign(n,r); ciz();
+    Object.assign(n,r); delete n.t; ciz();
     bildir(`Not ${saatYaz(r.an)} anına taşındı. Videoya işlemek için aşağıdan üret.`);
   }catch(e){ bildir('Taşınamadı: '+e.message); }
 }
@@ -696,6 +700,8 @@ function notaGit(i){
 }
 
 function alan(i,k,v){
+  if(Number.isNaN(v)){ ciz(); return; }        // sure kutusu bos birakildi
+  if(k==='at') delete proje.notlar[i].t;       // soz, elle verilen zamanin yerine gecer
   proje.notlar[i][k]=v;
   if (k==='at'){ clearTimeout(window._an); window._an=setTimeout(()=>{ notAnTazele(i); onizle(i); },500); }
   if (k==='dur' && $('#an'+i)) $('#an'+i).textContent=notAnYazi(proje.notlar[i]);
@@ -716,7 +722,7 @@ function onizle(i){
   img.style.opacity=.4;
   img.src=`/api/onizleme?video=${encodeURIComponent(proje.ad)}&i=${i}`
         + `&metin=${encodeURIComponent(n.text||'')}&pos=${n.pos}&satir=5&at=${encodeURIComponent(n.at||'')}`
-        + `&kay=${n.kay||0}&_=${Date.now()}`;
+        + `&kay=${n.kay||0}${zamanSorgu(n)}&_=${Date.now()}`;
   img.onload=()=>img.style.opacity=1;
 }
 
@@ -775,10 +781,10 @@ function bolumBolumu(){
         <div class="bolum">
           <div class="zm ${x.zaman==='--:--'?'yok':''}" title="${
             x.zaman==='--:--'?'çapa transkriptte bulunamadı':'final videodaki an'}">${x.zaman}</div>
-          <input value="${(x.at||'').replace(/"/g,'&quot;')}" placeholder="çapa (söz)"
-                 title="${(x.soz||'').replace(/"/g,'&quot;')}"
+          <input value="${esc(x.at)}" placeholder="çapa (söz)"
+                 title="${esc(x.soz)}"
                  oninput="bolumAlan(${x._i},'at',this.value)">
-          <input value="${(x.baslik||'').replace(/"/g,'&quot;')}"
+          <input value="${esc(x.baslik)}"
                  placeholder="bölüm başlığı — YouTube'da görünecek"
                  oninput="bolumAlan(${x._i},'baslik',this.value)">
           <button class="ufak red" onclick="bolumSil(${x._i})">Sil</button>
@@ -792,10 +798,10 @@ function bolumBolumu(){
             ${b.sayi} geçerli bölüm</span>
         </div>
         ${(b.uyari||[]).length ? `<div class="uyari">${
-          b.uyari.map(u=>u.replace(/^\s*!\s*/,'• ')).join('<br>')}</div>` : ''}
+          b.uyari.map(u=>esc(u).replace(/^\s*!\s*/,'• ')).join('<br>')}</div>` : ''}
         <span class="etiket">Yapıştırılacak metin</span>
         <textarea id="bolumMetin" readonly rows="${(b.metin||'').split('\n').length+1}"
-          style="font-variant-numeric:tabular-nums">${b.metin||''}</textarea>
+          style="font-variant-numeric:tabular-nums">${esc(b.metin)}</textarea>
         <div class="satir" style="margin-top:9px">
           <button class="ufak ikincil" onclick="bolumKopyala()">Panoya kopyala</button>
           <span style="color:var(--soluk);font-size:12px">
@@ -931,7 +937,7 @@ function bandCiz(j, jid){
   if(!j || j.durum!=='calisiyor'){ b.innerHTML=''; return; }
   b.innerHTML = `<div class="band" onclick="isEkranaDon('${jid}')">
     <span class="yukleniyor"></span>
-    <b>${j.ad}</b> — ${j.adim||'çalışıyor'} · görmek için tıkla</div>`;
+    <b>${esc(j.ad)}</b> — ${esc(j.adim)||'çalışıyor'} · görmek için tıkla</div>`;
 }
 function isEkranaDon(jid){ isEkrani(); isTakip(jid, true); }
 
@@ -980,8 +986,8 @@ function sonIsGunlugu(){
   return `<h2>Son iş günlüğü</h2>
     <div class="kart">
       <details>
-        <summary>${k.ad||'iş'} — ${durum} · günlüğü aç</summary>
-        <pre style="margin-top:10px">${k.log.join('\n').replace(/</g,'&lt;')}</pre>
+        <summary>${esc(k.ad)||'iş'} — ${durum} · günlüğü aç</summary>
+        <pre style="margin-top:10px">${esc(k.log.join('\n'))}</pre>
       </details>
     </div>`;
 }
@@ -996,6 +1002,7 @@ function bildir(m){
 }
 
 // Sayfa acilisi: yarim kalan is varsa basina geri don.
+window.addEventListener('unhandledrejection', e => bildir('Hata: '+(e.reason?.message||e.reason)));
 async function basla(){
   yanGeriYukle();
   const k = isOku();
@@ -1018,7 +1025,7 @@ async function basla(){
     return;
   }
   // is bitmis: projeyi ac, gunlugu "Son iş günlüğü" altinda goster
-  if (secili) await projeYukle();
+  if (secili) { try{ await projeYukle(); }catch(e){ secili=null; proje=null; sagCiz(); } }
 }
 basla();
 </script>
