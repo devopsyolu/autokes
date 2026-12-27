@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MEDYA_DIZINI: ${{ github.workspace }}/medya
+  HF_HOME: ${{ github.workspace }}/model-onbellek
+
+jobs:
+  test:
+    name: test (${{ matrix.ortam }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # docker: Dockerfile'daki Python. yerel: kur.sh'in kurdugu Python 3.12.
+        ortam: [docker, yerel]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Betikleri denetle
+        run: shellcheck ./*.sh
+
+      - name: Araclari kur
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg espeak-ng fonts-dejavu-core
+
+      # Iki cumle arasinda 3 sn sessizlik olan yapay bir konusma videosu.
+      - name: Deneme videosunu uret
+        run: |
+          mkdir -p "$MEDYA_DIZINI" "$HF_HOME"
+          espeak-ng -v tr -s 130 -w a.wav "Merhaba arkadaşlar, kanala hoş geldiniz."
+          espeak-ng -v tr -s 130 -w b.wav "Bugün yapay zeka ve bulut teknolojileri hakkında konuşacağız."
+          ffmpeg -v error -i a.wav -i b.wav -f lavfi -i testsrc=size=1280x720:rate=30 \
+            -filter_complex "[0:a]apad=pad_dur=3[x];[x][1:a]concat=n=2:v=0:a=1[ses]" \
+            -map 2:v -map "[ses]" -shortest -c:v libx264 -preset ultrafast \
+            -pix_fmt yuv420p -c:a aac "$MEDYA_DIZINI/deneme.mp4"
+
+      - name: Whisper modelini onbellekten al
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: model-onbellek
+          key: whisper-tiny-${{ matrix.ortam }}
+
+      - name: Docker ile baslat
+        if: matrix.ortam == 'docker'
+        run: |
+          docker build -t autokes .
+          docker run -d --name autokes -p 127.0.0.1:8080:8000 \
+            -v "$MEDYA_DIZINI:/media" -v "$HF_HOME:/model-onbellek" autokes
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: matrix.ortam == 'yerel'
+
+      - name: Yerel baslat
+        if: matrix.ortam == 'yerel'
+        run: |
+          uv venv --python 3.12 .venv
+          uv pip install -r requirements.txt -r web/requirements-web.txt
+          MEDYA="$MEDYA_DIZINI" nohup ./arayuz.sh 8080 > sunucu.log 2>&1 &
+
+      - name: Duman testi
+        run: python3 tests/duman.py http://localhost:8080 deneme.mp4
+
+      - name: Sunucu gunlugu
+        if: failure()
+        run: docker logs autokes || cat sunucu.log
