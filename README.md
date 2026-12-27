@@ -44,6 +44,12 @@ cd autokes
 
 `kur.sh` eksik olanı kurar, Python ortamını hazırlar.
 
+Web arayüzünü Docker'sız (`./arayuz.sh`) kullanacaksan bir kez de şunu çalıştır:
+
+```bash
+uv pip install -r web/requirements-web.txt
+```
+
 **İlk çalıştırmada** Whisper konuşma tanıma modeli indirilir (~500 MB,
 `small` modeli için). Bir kereye mahsustur, `~/.cache/huggingface` altına
 kaydedilir. İnternet gerekir; sonraki çalıştırmalar çevrimdışı çalışır.
@@ -107,8 +113,9 @@ Her notu tek tek gösterir ve sorar:
 Onayladıkların `kayit.notlar.yaml` dosyasına yazılır ve videoya basılır:
 `kayit.notlu.mp4`
 
-**Hiçbir not sen onaylamadan ekrana çıkmaz.** `notes.py` sadece
-`onay: evet` yazan notları işler.
+**Hiçbir not sen onaylamadan ekrana çıkmaz.** `notes.py` `onay: hayir`
+yazan notları atlar. Dikkat: elle yazdığın bir notta `onay` satırı **hiç
+yoksa** `notes.py` onu eski dosyalarla uyum için onaylı sayar.
 
 ---
 
@@ -129,7 +136,9 @@ kez değiştirdiğinde bütün notlar kayar. Söze bağlarsan program o sözü
 transkriptte bulur, yeni zamana kendi hesaplar. Videoyu istediğin kadar
 yeniden kes, notlar yerinde kalır.
 
-Çapa bulunamazsa o not atlanır ve uyarı basılır — sessizce kaybolmaz.
+Sözün tamamı bulunamazsa program **ilk kelimesinin** geçtiği ilk yeri kullanır;
+bu yanlış bir an olabilir, `--dry-run` çıktısındaki `capa:` alanından kontrol
+et. İlk kelime de yoksa not atlanır ve uyarı basılır — sessizce kaybolmaz.
 
 Zorunlu durumda `at:` yerine `t: 12.5` yazıp elle zaman verebilirsin,
 ama önerilmez.
@@ -232,7 +241,7 @@ vardır: **kısa (<0.5s)** artık parçaları, **sözsüz** hiç kelime
 içermeyenleri, **atılanlar** kapattıklarını gösterir. Söz içinde arama
 da yapabilirsin.
 
-**Kesimi uygula ve yeniden üret** düğmesi kesimi `.cuts.json`'a yazar,
+**Kaydet ve videoyu üret** düğmesi kesimi `.cuts.json`'a yazar,
 videoyu yeniden keser ve **onaylı notların varsa onları da yeniden
 basar** — yoksa Sonuç bölümünde yeni kesime uymayan eski video kalırdı.
 
@@ -298,14 +307,14 @@ hesaplanır, "Panoya kopyala" ile listeyi alırsın.
 
 ### YouTube kurallarını kontrol eder
 
-YouTube bölümleri göstermek için üç şart arar; program hepsini denetler
-ve uymayanı eler, sebebini yazar:
+YouTube bölümleri göstermek için üç şart arar; program hepsini denetler:
 
 - İlk bölüm **00:00** olmalı — program ilk bölümü zorla sıfıra çeker.
-- En az **3 bölüm** olmalı.
-- Her bölüm en az **10 saniye** sürmeli.
+- En az **3 bölüm** olmalı — azsa uyarı basar.
+- Her bölüm en az **10 saniye** sürmeli — öncekine 10 saniyeden yakın bölümü
+  eler; son bölüm kısaysa sadece uyarır.
 
-Çapası transkriptte bulunamayan ya da başlığı boş olan bölüm de
+Çapası (ilk kelimesi bile) transkriptte bulunamayan ya da başlığı boş olan bölüm de
 atlanır ve uyarı basılır — sessizce kaybolmaz.
 
 Zaman biçimi bir saatin altında `04:21`, üstünde `1:02:03` olur.
@@ -352,16 +361,17 @@ Transkripti cümlelere böler, her cümleye bakar:
 
 | sinyal | puan |
 |---|---|
-| tarih veya yıl geçiyor | +3 |
+| yıl geçiyor (1900–2099) | +3 |
 | kişisel görüş kalıbı ("bence", "hissiyatım", "düşünüyorum") | +3 |
-| sayı geçiyor | +2 |
+| yıl dışında bir sayı geçiyor (yıl varsa ayrıca eklenmez) | +2 |
 | teknik terim geçiyor | +2 |
 | uzun duraksamadan sonra geliyor (konu geçişi) | +2 |
 | Whisper'ın emin olmadığı kelime var | +1 |
 | cümle çok kısa (4 kelimeden az) | −2 |
 | cümle çok uzun (30 kelimeden fazla) | −1 |
 
-Eşiği geçenleri puana göre sıralar, en iyi 6 tanesini önerir.
+Eşiği geçenleri puana göre sıralar, en iyi 6 tanesini önerir (arayüzden
+başlatılan analizde 8).
 
 Terim listesi `oner.py` içinde `TERIM` değişkeninde — kendi alanından
 kelime ekleyebilirsin.
@@ -372,14 +382,14 @@ Claude'a verip taslak yazdırırsın).
 
 ### notes.py neden PNG çiziyor
 
-Ne buradaki Homebrew ffmpeg'inde ne de Docker imajındaki Debian
-ffmpeg'inde `libass`/`freetype` var — ikisini de kontrol ettim, `subtitles`
-ve `drawtext` filtreleri yok. Onun yerine not kartları Pillow ile PNG
-olarak çizilip `overlay` filtresiyle bindiriliyor.
+Homebrew'un `ffmpeg` paketi `libass`/`freetype` olmadan derleniyor, yani
+`subtitles` ve `drawtext` filtreleri yok. Docker imajındaki Debian
+ffmpeg'inde ikisi de var, ama aynı kodun iki ortamda da çalışması için not
+kartları Pillow ile PNG olarak çizilip `overlay` filtresiyle bindiriliyor.
 
 `overlay` her ffmpeg derlemesinde bulunur, yani bu yöntem ffmpeg'i yeniden
-derlemeni gerektirmez. Bonus olarak yuvarlak köşe, gerçek saydamlık ve
-kenar vurgu çubuğu mümkün olur — ASS altyazı formatının yapamadığı şeyler.
+derlemeni gerektirmez. Bonus olarak yuvarlak köşe, saydamlık ve kenar
+vurgu çubuğu birkaç satır Pillow koduyla çiziliyor.
 
 ### Not kartı en fazla 5 satır
 
@@ -390,8 +400,8 @@ yarısı. Bu yüzden kartta varsayılan olarak **en fazla 5 satır** gösterilir
 Program sırayla şunları dener:
 
 1. İstediğin puntoyla (varsayılan 34px) metni satırlara böler.
-2. 5 satıra sığmazsa puntoyu 2'şer düşürerek küçültür — en fazla %30
-   (34px → 24px'e kadar).
+2. 5 satıra sığmazsa puntoyu 2'şer düşürerek küçültür — yaklaşık
+   üçte bire kadar (34px → 22px).
 3. O da yetmezse son satırı `...` ile kırpar **ve uyarı basar**.
    Sözlerin sessizce kaybolmaz.
 
@@ -471,6 +481,7 @@ Ekran üç sütuna bölünür, böylece videoyu izlerken düzenleme yapabilirsin
 │ (katlanır)│  1 Notlar                │  (sağda,     │
 │          │  2 Manuel kesim           │   sabit)     │
 │          │  3 Sonuç                  │  + Süre      │
+│          │  4 Bölümler               │              │
 └──────────┴───────────────────────────┴──────────────┘
 ```
 
@@ -484,7 +495,7 @@ Ekran üç sütuna bölünür, böylece videoyu izlerken düzenleme yapabilirsin
 
 Adımlar:
 
-1. **Analiz başlat** — sessizlikleri bulur, keser, not önerir. İlerleme
+1. **Analizi başlat** — sessizlikleri bulur, keser, not önerir. İlerleme
    logu canlı akar.
 2. **Not kartları** — her öneri için: o anda ne söylediğin, çapa, not
    metni, konum, süre. Yanında **gerçek video karesinin üzerinde canlı
@@ -525,6 +536,8 @@ Manuel kesim bölümünün altında ve sağ panelde canlı bir döküm var:
 | Hızla (1.15x) | 24.6s | %68 |
 
 Otomatik kesimin çıkardığı ile **senin elle çıkardığın ayrı gösterilir**.
+Karşılaştırma **kaydedilmiş son kesime** göredir: videoyu ürettikten sonra
+elle kestiklerin de "Otomatik kesim" satırına geçer.
 Bir parçanın işaretini kaldırdığında ya da saniyesini kaydırdığında
 "Senin kestiğin" satırı anında güncellenir — üretmeden önce videoyu ne
 kadar kısalttığını görürsün. Atılan parçanın süresi satırda kırmızı ve
@@ -597,7 +610,7 @@ docker compose up -d --build     # Docker — taşınabilir, kurulum yok
 `.notlar.yaml` dosyalarını kullanırlar.
 
 `analyze.py --device auto` (varsayılan) Apple Silicon'da Metal'i seçer,
-Docker/Linux'ta CPU'ya düşer. Metal açılmazsa sessizce CPU'ya döner.
+Docker/Linux'ta CPU'ya düşer. Metal açılmazsa bunu yazıp CPU'ya döner.
 Metal desteği ctranslate2'de deneysel olarak işaretli; sorun görürsen
 `--device cpu` ile kapatabilirsin.
 
@@ -677,6 +690,9 @@ modda da `libx264` kullanılıyor.
 - **Kelime zaman damgaları kaba.** Notlar cümle başına oturur, kelime
   hassasiyetinde değil. Pratikte sorun değil çünkü not zaten birkaç saniye
   ekranda kalıyor.
+- **Dolgu kelimeleri de kesilir.** Transkriptte tek başına "yani", "şey",
+  "hani", "işte", "falan", "filan", "ha" gibi kelimeler görürse
+  `analyze.py` onları da atar. İstemiyorsan `FILLER_TOKENS` listesinden çıkar.
 - **Dolgu sesi ("ııı", "eee") tespiti zayıf.** Kelime içermeyen ses adası
   arayarak bulmaya çalışır ama Whisper bu sesleri bazen bir kelimeye
   yapıştırır. Test videosunda hiç bulamadı.
@@ -686,3 +702,15 @@ modda da `libx264` kullanılıyor.
 - **Transkript hataları çapayı bozar.** Whisper bir kelimeyi yanlış
   anladıysa o kelimeyi çapa yapma. `analyze.py` düşük güvenli kelimeleri
   uyarı olarak listeler.
+
+---
+
+## Katkı
+
+`main` dalına doğrudan push ve force push kapalıdır. Değişiklik için dal aç,
+pull request gönder:
+
+```bash
+git switch -c degisiklik-adi
+git push -u origin degisiklik-adi
+```

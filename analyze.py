@@ -130,7 +130,7 @@ def main():
     try:
         model = WhisperModel(a.model, device=cihaz, compute_type=tip)
     except Exception as e:
-        # Metal deneysel; tutmazsa sessizce CPU'ya don.
+        # Metal deneysel; tutmazsa uyari basip CPU'ya don.
         if cihaz != "cpu":
             print(f"    ({cihaz} acilmadi: {e}; CPU'ya donuluyor)", file=sys.stderr)
             cihaz, tip = "cpu", "int8"

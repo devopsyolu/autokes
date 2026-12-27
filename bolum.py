@@ -31,7 +31,7 @@ YT_MIN_SURE  = 10.0
 
 
 def zaman_yaz(sn):
-    """Saniyeyi YouTube'un bekledigi bicime cevirir: 4:21 ya da 1:02:03."""
+    """Saniyeyi YouTube'un bekledigi bicime cevirir: 04:21 ya da 1:02:03."""
     sn = max(0, int(round(sn)))
     s, d, sa = sn % 60, (sn // 60) % 60, sn // 3600
     return f"{sa}:{d:02d}:{s:02d}" if sa else f"{d:02d}:{s:02d}"

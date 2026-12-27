@@ -3,14 +3,15 @@
 
 Ne yapar
 --------
-1. notlar.yaml'daki her notu okur. SADECE 'onay: evet' olanlari isler.
+1. notlar.yaml'daki her notu okur. 'onay: hayir' olanlari atlar
+   ('onay' alani hic yoksa onayli sayilir).
 2. Notun 'at' capasini transkriptte arar, o sozun gectigi ani bulur.
 3. O ani kesilmis videonun zaman cizgisine tasir (kesimler zamani kaydirir).
 4. Notu Pillow ile yuvarlak koseli bir PNG kart olarak cizer.
 5. ffmpeg 'overlay' filtresiyle karti videoya bindirir, mp4 yazar.
 
-Neden PNG kart: bu makinedeki ffmpeg libass/freetype olmadan derlenmis,
-yani 'subtitles' ve 'drawtext' filtreleri yok. PNG + overlay her
+Neden PNG kart: Homebrew'un ffmpeg'i libass/freetype olmadan derleniyor,
+yani 'subtitles' ve 'drawtext' filtreleri yok (Docker'daki Debian'da var). PNG + overlay her
 ffmpeg derlemesinde calisir ve yuvarlak kose / saydamlik serbest olur.
 """
 import argparse, json, re, subprocess, sys, textwrap, unicodedata
@@ -114,7 +115,7 @@ def metni_sigdir(text, font_path, size, maxw, max_lines, cizici):
     """Metni en fazla 'max_lines' satira sigdirir.
 
     Once istenen puntoyla dener. Sigmazsa puntoyu kademe kademe kucultur
-    (en fazla %30). Yine sigmazsa son satiri '...' ile kirpar ve bunu
+    (2'ser, 34 -> 22'ye kadar). Yine sigmazsa son satiri '...' ile kirpar ve bunu
     bildirir — boylece sozlerin sessizce yok olmaz, uyari alirsin.
     """
     taban = max(14, int(size*0.70))
