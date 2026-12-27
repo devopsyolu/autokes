@@ -35,6 +35,7 @@ __pycache__/
 *.cuts.json
 *.bolumler.taslak.yaml
 *.notlar.taslak.yaml
+*.taslak.yedek*.yaml
 *.bolumler.txt
 
 # --- Elle yazdigin icerik ---
