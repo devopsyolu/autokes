@@ -1,5 +1,5 @@
 # autokes — video kurgu araci + web arayuzu
-FROM python:3.14-slim
+FROM python:3.15-slim
 
 # ffmpeg: video kesme/birlestirme.  fonts-dejavu: not kartlarindaki yazi tipi
 # (Turkce karakterleri destekler).  Ikisi de zorunlu.
