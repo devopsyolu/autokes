@@ -1,0 +1,20 @@
+services:
+  autokes:
+    build: .
+    container_name: autokes
+    ports:
+      - "8080:8000"          # tarayici: http://localhost:8080
+    volumes:
+      # Videolarin durdugu klasor.
+      # Varsayilan: bu dosyanin bir ust klasoru (autokes/.. = Movies/).
+      # Baska bir klasor icin .env dosyasina yaz:  MEDYA=/tam/yol/videolar
+      # Not: Docker Compose '~' isaretini COZMEZ, tam yol yazmalisin.
+      - ${MEDYA:-..}:/media
+      # Whisper modeli burada kalir; konteyner silinse bile tekrar inmez.
+      - model-onbellek:/model-onbellek
+    environment:
+      MEDYA_DIZINI: /media
+    restart: unless-stopped
+
+volumes:
+  model-onbellek:

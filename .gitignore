@@ -1,0 +1,45 @@
+# --- Python ortami ---
+# kur.sh bunu yeniden olusturur, depoda durmasina gerek yok (yuzlerce MB).
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# --- Sirlar ---
+# .env.ornek IZLENIR (ornek dosya, sir icermez); gercek .env izlenmez.
+.env
+.env.local
+
+# --- Isletim sistemi ve editor ---
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# --- Ara dosyalar ---
+.notecards/
+*.16k.wav
+
+# --- Video dosyalari ---
+# Videolar normalde ust dizinde (medya dizininde) durur, depoya girmemeli.
+*.mp4
+*.mkv
+*.mov
+*.m4v
+*.webm
+*.wav
+
+# --- Uretilen veri ---
+# Bunlar analiz ciktisi: videodan yeniden uretilebilir.
+*.cuts.json
+*.bolumler.taslak.yaml
+*.notlar.taslak.yaml
+*.bolumler.txt
+
+# --- Elle yazdigin icerik ---
+# Notlarin ve bolum basliklarin EMEK urunu, yeniden uretilemez.
+# Videolarla birlikte ayri bir yerde yedeklemek daha dogru oldugu icin
+# burada yok sayiliyorlar. Depoda tutmak istersen bu iki satiri sil.
+*.notlar.yaml
+*.bolumler.yaml

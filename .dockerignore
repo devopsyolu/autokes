@@ -1,0 +1,67 @@
+# Docker BUILD BAGLAMINA girmeyecek dosyalar.
+#
+# Dockerfile yalnizca sunlari kopyalar:
+#   requirements.txt
+#   web/requirements-web.txt
+#   analyze.py render.py oner.py onayla.py notes.py bolum.py
+#   web/
+# Asagidaki hicbir kural bunlarla cakismamali. Cakisirsa imaj
+# eksik kurulur ve hata ancak calistirinca ortaya cikar.
+
+# --- Python ortami ve derleme artiklari ---
+# NOT: Docker ignore kurallari .gitignore gibi DEGIL. Burada '*' ve
+# dizin adlari '/' sinirini gecmez; alt dizinlerde de eslesmesi
+# gerekenlerin basina '**/' koymak sart. (web/__pycache__ boyle kacti.)
+**/.venv/
+**/venv/
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+
+# --- Sirlar ve yerel ayarlar ---
+# .env.ornek bilerek disarida: o ornek dosya, icinde sir yok.
+.env
+.env.local
+
+# --- Isletim sistemi ve editor ---
+**/.DS_Store
+**/.idea/
+**/.vscode/
+**/*.swp
+
+# --- Surum kontrolu ---
+.git/
+.gitignore
+.gitattributes
+
+# --- Docker'in kendi dosyalari ---
+# Imajin icinde ise yaramazlar; ayrica degistiklerinde bosuna
+# katman gecersizlestirmesinler.
+Dockerfile
+.dockerignore
+docker-compose.yml
+
+# --- Belgeler ve kabuk betikleri ---
+# Bunlar HOST tarafinda calisir (kur.sh, arayuz.sh...), imajda degil.
+README.md
+*.md
+*.sh
+
+# --- Video dosyalari ---
+# Normalde ust dizinde dururlar ama biri buraya kopyalarsa
+# 1 GB'lik baglam gondermeyelim.
+**/*.mp4
+**/*.mkv
+**/*.mov
+**/*.m4v
+**/*.webm
+**/*.wav
+
+# --- Uretilen veri ---
+**/.notecards/
+**/*.cuts.json
+**/*.notlar.yaml
+**/*.notlar.taslak.yaml
+**/*.bolumler.yaml
+**/*.bolumler.taslak.yaml
+**/*.bolumler.txt

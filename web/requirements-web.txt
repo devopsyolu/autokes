@@ -1,0 +1,3 @@
+fastapi>=0.110      # web sunucusu (API)
+uvicorn>=0.29       # sunucuyu calistirir
+python-multipart    # form verisi
