@@ -15,18 +15,29 @@ Hicbir not sen onaylamadan ekrana cikmaz -> bkz. onayla.py
 import argparse, json, re, unicodedata
 from pathlib import Path
 
+from notes import capa_sozu
+
 # Kisisel gorus bildiren kaliplar
 GORUS = ["bence","bana göre","düşünüyorum","inanıyorum","hissiyat","görüş",
          "kanaatim","tahminim","beklentim","gözlemim","naçizane","şahsen",
          "tecrübeme göre","iddia","savunuyorum","katılmıyorum"]
 # Sik gecen teknik terimler (listeye kendi alanindan ekleyebilirsin)
 TERIM = ["devops","kubernetes","docker","aws","azure","gcp","terraform","ci/cd",
-         "pipeline","agent","agentic","llm","yapay zeka","cloud","sre","git",
+         "pipeline","agent","agentic","llm","yapay zeka","cloud","sre","git","github","gitlab",
          "ansible","jenkins","prometheus","linux","api","mikroservis"]
 
 def norm(s):
-    s=unicodedata.normalize("NFKC",s).lower()
-    return s.replace("ı","i").replace("İ","i").replace("’","'")
+    s=unicodedata.normalize("NFKC",s).replace("İ","i").lower()
+    return s.replace("ı","i").replace("’","'")
+
+def terim_var(terim, metin):
+    """Terim kelime basinda geciyor mu? (metin norm() ile cevrilmis olmali)
+
+    Uc harfe kadar olanlar tam kelime olmali: yoksa 'yapi' icinde 'api',
+    'gitmek' icinde 'git' bulunur. Uzunlar ek alabilir ('dockerda').
+    """
+    son = r"\b" if len(terim)<=3 else ""
+    return re.search(r"\b"+re.escape(norm(terim))+son, metin) is not None
 
 def cumlelere_bol(words):
     """Kelime listesini noktalama isaretlerinden cumlelere boler."""
@@ -37,7 +48,7 @@ def cumlelere_bol(words):
             if parca:
                 cumleler.append({"t0":parca[0]["t0"],"t1":parca[-1]["t1"],
                                  "metin":" ".join(x["w"] for x in parca),
-                                 "kelimeler":parca})
+                                 "kelimeler":parca,"bas":bas})
             bas=i+1
     return cumleler
 
@@ -48,9 +59,9 @@ def puanla(c, onceki_bosluk, dusuk_guvenli):
         puan+=3; nedenler.append("tarih/yil")
     elif re.search(r"\b\d+([.,]\d+)?\s*(%|kat|yil|ay|gun|saat|kez|bin|milyon)?\b", c["metin"]):
         puan+=2; nedenler.append("sayi")
-    bulunan=[t for t in TERIM if t in m]
+    bulunan=[t for t in TERIM if terim_var(t,m)]
     if bulunan: puan+=2; nedenler.append("terim: "+", ".join(bulunan[:3]))
-    if any(g in m for g in GORUS): puan+=3; nedenler.append("kisisel gorus")
+    if any(norm(g) in m for g in GORUS): puan+=3; nedenler.append("kisisel gorus")
     if onceki_bosluk>=0.60: puan+=2; nedenler.append(f"konu gecisi ({onceki_bosluk:.1f}s duraksama)")
     dg=[w["w"] for w in c["kelimeler"] if w["t0"] in dusuk_guvenli]
     if dg: puan+=1; nedenler.append("belirsiz terim: "+", ".join(dg[:2]))
@@ -96,13 +107,14 @@ def main():
               ""]
     for i,x in enumerate(secilen,1):
         c=x["c"]; kelimeler=c["kelimeler"]
-        capa=" ".join(w["w"] for w in kelimeler[:4]).rstrip(".,!?")
+        capa=(capa_sozu(words,c["bas"],4)
+              or " ".join(w["w"] for w in kelimeler[:4]).rstrip(".,!?"))
         satirlar += [
             f"# --- oneri {i} | {c['t0']:.1f}s | puan {x['puan']} | "
             f"{'; '.join(x['nedenler'])}",
             f"#     soyledigin: \"{c['metin'][:110]}\"",
             f"- onay: hayir",
-            f"  at: \"{capa}\"",
+            f"  at: {json.dumps(capa,ensure_ascii=False)}",
             f"  text: \"\"          # <-- BURAYI DOLDUR",
             f"  pos: {a.pos}",
             f"  dur: {a.dur}",

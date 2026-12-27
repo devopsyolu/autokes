@@ -5,4 +5,4 @@
 [ -n "$1" ] || { echo "Kullanim: ./temizle.sh <video.mp4>"; exit 1; }
 V="${1%.*}"
 rm -fv "$V.16k.wav" "$V.cuts.json"
-rm -rfv "$(dirname "$0")/.notecards"
+rm -rfv "$(dirname "$1")/.notecards"

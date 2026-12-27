@@ -73,7 +73,7 @@ def main():
     tp=Path(a.taslak)
     out=Path(a.out) if a.out else tp.with_name(tp.name.replace(".taslak",""))
     if not onayli:
-        print("\nHic not onaylanmadi, dosya yazilmadi."); return
+        print("\nHic not onaylanmadi, dosya yazilmadi."); return 3   # onayla.sh bunu bekler
     baslik=("# ONAYLANMIS NOTLAR — onayla.py tarafindan yazildi\n"
             "# Bu dosyayi dogrudan da elle duzenleyebilirsin.\n\n")
     out.write_text(baslik+yaml.safe_dump(onayli,allow_unicode=True,sort_keys=False))
@@ -81,4 +81,4 @@ def main():
     print(f"{len(onayli)} not onaylandi -> {out}")
     print(f"Simdi: python notes.py <video.cuts.json> {out.name}")
 
-if __name__=="__main__": main()
+if __name__=="__main__": sys.exit(main())

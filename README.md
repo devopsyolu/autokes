@@ -34,6 +34,7 @@ Grafik arayüzü kullanacaksan yukarıdakilerin hiçbiri gerekmez, sadece:
 ### Python paketleri
 
 `requirements.txt` içinde: `faster-whisper`, `numpy`, `pillow`, `pyyaml`.
+Web arayüzü için `web/requirements-web.txt` içinde: `fastapi`, `uvicorn`.
 
 ### Tek komutla
 
@@ -43,12 +44,6 @@ cd autokes
 ```
 
 `kur.sh` eksik olanı kurar, Python ortamını hazırlar.
-
-Web arayüzünü Docker'sız (`./arayuz.sh`) kullanacaksan bir kez de şunu çalıştır:
-
-```bash
-uv pip install -r web/requirements-web.txt
-```
 
 **İlk çalıştırmada** Whisper konuşma tanıma modeli indirilir (~500 MB,
 `small` modeli için). Bir kereye mahsustur, `~/.cache/huggingface` altına
@@ -137,8 +132,7 @@ transkriptte bulur, yeni zamana kendi hesaplar. Videoyu istediğin kadar
 yeniden kes, notlar yerinde kalır.
 
 Sözün tamamı bulunamazsa program **ilk kelimesinin** geçtiği ilk yeri kullanır;
-bu yanlış bir an olabilir, `--dry-run` çıktısındaki `capa:` alanından kontrol
-et. İlk kelime de yoksa not atlanır ve uyarı basılır — sessizce kaybolmaz.
+bu yanlış bir an olabilir, o yüzden uyarı basar. İlk kelime de yoksa not atlanır ve uyarı basılır — sessizce kaybolmaz.
 
 Zorunlu durumda `at:` yerine `t: 12.5` yazıp elle zaman verebilirsin,
 ama önerilmez.
@@ -334,7 +328,7 @@ Zaman biçimi bir saatin altında `04:21`, üstünde `1:02:03` olur.
 | `yap.sh` | — | 1-2-3'ü arka arkaya çalıştırır |
 | `onayla.sh` | — | 4-5'i arka arkaya çalıştırır |
 | `kur.sh` | — | yeni bilgisayarda kurulum |
-| `temizle.sh` | — | ara dosyaları siler (`.16k.wav`, `.cuts.json`) |
+| `temizle.sh` | — | ara dosyaları siler (`.16k.wav`, `.cuts.json`, `.notecards/`) |
 | `arayuz.sh` | — | web arayüzünü yerel çalıştırır (Metal GPU'lu) |
 
 İşlem sırasında videonun yanında `.16k.wav` (çıkarılmış ses) ve
@@ -437,6 +431,8 @@ docker compose up -d --build
 ```
 
 Sonra tarayıcıda: **http://localhost:8080**
+
+Arayüzde şifre olmadığı için yalnızca bu bilgisayardan açılır.
 
 İlk kurulum birkaç dakika sürer (imaj + Whisper modeli). Model kalıcı bir
 Docker biriminde (`autokes_model-onbellek`) saklanır, bir daha inmez.
@@ -625,7 +621,7 @@ modda da `libx264` kullanılıyor.
 
 | dosya | iş |
 |---|---|
-| `Dockerfile` | imaj: python 3.14-slim + ffmpeg + DejaVu fontu + paketler |
+| `Dockerfile` | imaj: python-slim + ffmpeg + DejaVu fontu + paketler |
 | `docker-compose.yml` | port, klasör bağlama, model önbelleği |
 | `.env.ornek` | kendi medya klasörün için şablon |
 | `web/app.py` | API — aynı scriptleri arka planda çalıştırır |

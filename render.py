@@ -15,7 +15,7 @@ Ne yapar
 
 Cikti: <video>.kesik.mp4
 """
-import argparse, hashlib, json, subprocess, sys
+import argparse, hashlib, json, os, subprocess, sys, tempfile
 from pathlib import Path
 
 HIZ_MIN, HIZ_MAX = 0.5, 3.0
@@ -62,6 +62,17 @@ def kaynak_fps(src):
     except Exception:
         return 30.0
 
+def filtre_argumani(chain, dosya):
+    """Filtreyi dosyadan okutan ffmpeg argumanlari.
+
+    Linux tek bir argumani 128 KB ile sinirlar; bir saatlik kayitta yuzlerce
+    parca bunu asar. Dosyadan okuma secenegi ffmpeg 7'de degisti.
+    """
+    Path(dosya).write_text(chain)
+    r=subprocess.run(["ffmpeg","-hide_banner","-h","full"],capture_output=True,text=True)
+    eski = "-filter_complex_script" in r.stdout
+    return ["-filter_complex_script" if eski else "-/filter_complex", str(dosya)]
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("cuts"); p.add_argument("-o","--out",default=None)
@@ -100,16 +111,23 @@ def main():
         chain+=f";[ao]atempo={a.hiz}[ah]";               alast="[ah]"
 
     if not a.no_loudnorm:
-        # loudnorm en sona: hizlandirilmis sesin gercek seviyesini olcsun
-        chain+=f";{alast}loudnorm=I={a.target_lufs}:TP=-1.5:LRA=11[aon]"; alast="[aon]"
+        # loudnorm en sona: hizlandirilmis sesin gercek seviyesini olcsun.
+        # Ciktisi 192 kHz'dir; aresample videonun olagan 48 kHz'ine dondurur.
+        chain+=f";{alast}loudnorm=I={a.target_lufs}:TP=-1.5:LRA=11,aresample=48000[aon]"; alast="[aon]"
 
-    cmd=["ffmpeg","-y","-hide_banner","-i",str(src),"-filter_complex",chain,
+    # Render yarida kalirsa bozuk .kesik.mp4 'guncel' sanilmasin.
+    if d.pop("render_imza",None):
+        Path(a.cuts).write_text(json.dumps(d,ensure_ascii=False,indent=1))
+
+    fd,filtre=tempfile.mkstemp(suffix=".txt"); os.close(fd)
+    cmd=["ffmpeg","-y","-hide_banner","-i",str(src),*filtre_argumani(chain,filtre),
          "-map",vlast,"-map",alast,"-c:v","libx264","-crf",str(a.crf),
          "-preset","medium","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k",
          "-movflags","+faststart",str(out)]
     hiz_not = f", hiz x{a.hiz:g}" if a.hiz != 1.0 else ""
     print(f"{n} parca birlestiriliyor{hiz_not} -> {out.name}",file=sys.stderr)
     r=subprocess.run(cmd,capture_output=True,text=True)
+    os.unlink(filtre)
     if r.returncode!=0:
         print(r.stderr[-3000:],file=sys.stderr); sys.exit(r.returncode)
 

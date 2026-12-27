@@ -29,6 +29,7 @@ import yaml
 KOK = Path(__file__).resolve().parent.parent      # autokes/
 MEDYA = Path(os.environ.get("MEDYA_DIZINI", "/media"))
 PY = sys.executable
+sys.path.insert(0, str(KOK))                       # notes, render, bolum
 VIDEO_UZANTI = {".mp4", ".mov", ".mkv", ".m4v", ".webm"}
 
 app = FastAPI(title="autokes")
@@ -54,6 +55,11 @@ def video_yolu(ad: str) -> Path:
 def yan_dosya(v: Path, son: str) -> Path:
     return v.with_name(v.stem + son)
 
+def notlu_guncel(v: Path) -> bool:
+    """Notlu video var mi ve son kesimden sonra mi uretilmis?"""
+    n, k = yan_dosya(v, ".notlu.mp4"), yan_dosya(v, ".kesik.mp4")
+    return n.exists() and (not k.exists() or n.stat().st_mtime >= k.stat().st_mtime)
+
 def sure_oku(p: Path) -> float:
     r = subprocess.run(["ffprobe","-v","error","-show_entries","format=duration",
                         "-of","csv=p=0",str(p)], capture_output=True, text=True)
@@ -62,10 +68,16 @@ def sure_oku(p: Path) -> float:
 
 
 # ------------------------------------------------------------------- is motoru
-def is_baslat(ad: str, adimlar: list[tuple[str, list[str]]]) -> str:
+def mesgulse_reddet(v: Path):
+    """Ayni videoda iki is birden calisirsa birbirinin dosyasini bozar."""
+    if any(x["durum"] == "calisiyor" and x["video"] == v.name for x in isler.values()):
+        raise HTTPException(409, "bu videoda zaten calisan bir is var")
+
+
+def is_baslat(ad: str, v: Path, adimlar: list[tuple[str, list[str]]]) -> str:
     """Adimlari sirayla arka planda calistirir, loglari biriktirir."""
     jid = uuid.uuid4().hex[:12]
-    isler[jid] = {"ad": ad, "durum": "calisiyor", "log": [], "adim": "",
+    isler[jid] = {"ad": ad, "video": v.name, "durum": "calisiyor", "log": [], "adim": "",
                   "basladi": time.time(), "hata": None}
 
     def kos():
@@ -133,7 +145,7 @@ def videolar():
                 "ikizler": [d.suffix.lstrip(".") for d in ikizler] if p is sec else [],
                 "analiz": yan_dosya(p, ".cuts.json").exists(),
                 "kesik":  yan_dosya(p, ".kesik.mp4").exists(),
-                "notlu":  yan_dosya(p, ".notlu.mp4").exists(),
+                "notlu":  notlu_guncel(p),
             })
     out.sort(key=lambda x: x["ad"], reverse=True)
     return out
@@ -143,9 +155,10 @@ def videolar():
 def analiz(istek: dict):
     """Analiz + kesim + oneri uretimini tek is olarak baslatir."""
     v = video_yolu(istek["video"]); c = yan_dosya(v, ".cuts.json")
+    mesgulse_reddet(v)
     model = istek.get("model", "small")
     pad = str(istek.get("pad", 0.07))
-    return {"is": is_baslat(f"analiz: {v.name}", [
+    return {"is": is_baslat(f"analiz: {v.name}", v, [
         # --device auto: yerelde Metal GPU, Docker'da CPU (analyze.py secer)
         ("1/3 analiz",   [PY, str(KOK/"analyze.py"), str(v), "--model", model,
                           "--pad", pad, "--device", istek.get("cihaz", "auto")]),
@@ -160,11 +173,11 @@ def analiz(istek: dict):
 @app.post("/api/bas")
 def bas(istek: dict):
     """Onayli notlari videoya basar."""
-    v = video_yolu(istek["video"])
+    v = video_yolu(istek["video"]); mesgulse_reddet(v)
     c, n = yan_dosya(v, ".cuts.json"), yan_dosya(v, ".notlar.yaml")
     if not c.exists(): raise HTTPException(400, "once analiz calistir")
     if not n.exists(): raise HTTPException(400, "onayli not yok")
-    return {"is": is_baslat(f"notlar: {v.name}",
+    return {"is": is_baslat(f"notlar: {v.name}", v,
             [("notlar basiliyor", [PY, str(KOK/"notes.py"), str(c), str(n)])])}
 
 
@@ -180,7 +193,7 @@ def proje(video: str):
     v = video_yolu(video); c = yan_dosya(v, ".cuts.json")
     d: dict[str, Any] = {"ad": v.name, "analiz": c.exists(),
                          "kesik": yan_dosya(v, ".kesik.mp4").exists(),
-                         "notlu": yan_dosya(v, ".notlu.mp4").exists(),
+                         "notlu": notlu_guncel(v),
                          "sure": sure_oku(v)}
     if c.exists():
         j = json.loads(c.read_text())
@@ -209,7 +222,6 @@ def proje(video: str):
 
 def _moduller():
     """notes.py ve render.py: CLI ile ayni hesabi kullanmak icin."""
-    if str(KOK) not in sys.path: sys.path.insert(0, str(KOK))
     import notes, render
     return notes, render
 
@@ -221,9 +233,9 @@ def _kesim_oku(video: str) -> dict:
 
 
 @app.get("/api/not_ani")
-def not_ani(video: str, at: str = "", kay: float = 0.0):
+def not_ani(video: str, at: str = "", kay: float = 0.0, t: float | None = None):
     """Not final videoda hangi saniyede cikar? (capa yoksa an=null)"""
-    return {"an": _moduller()[0].not_ani(_kesim_oku(video), {"at": at, "kay": kay})}
+    return {"an": _moduller()[0].not_ani(_kesim_oku(video), {"at": at, "kay": kay, **({} if t is None else {"t": t})})}
 
 
 @app.get("/api/capa")
@@ -253,6 +265,7 @@ def notlari_oku(v: Path) -> list[dict]:
             "pos": x.get("pos","sagalt"), "dur": float(x.get("dur",4.0)),
             "kay": float(x.get("kay") or 0),
             "title": str(x.get("title","")),
+            **({"t": float(x["t"])} if x.get("t") is not None else {}),   # elle zaman
             "onay": str(x.get("onay","hayir")).lower() in ("evet","yes","true","e"),
             "baglam": baglamlar[i] if i < len(baglamlar) else "",
         })
@@ -264,18 +277,24 @@ class NotlarIstek(BaseModel):
     notlar: list[dict]
 
 def _notlari_yaz(v: Path, notlar: list[dict]) -> dict:
-    """Notlari <video>.notlar.yaml dosyasina yazar (CLI ile ayni format)."""
+    """Notlari <video>.notlar.yaml dosyasina yazar (CLI ile ayni format).
+
+    Metni bos oneriler de yazilir: yoksa sadece kesim yapan biri, daha
+    doldurmadigi onerileri kaybederdi. notes.py bos metni zaten atlar.
+    """
     cikti = [{"onay": "evet" if n.get("onay") else "hayir",
               "at": n.get("at",""), "text": n.get("text",""),
               "pos": n.get("pos","sagalt"), "dur": float(n.get("dur",4.0)),
               **({"kay": round(float(n["kay"]), 1)} if n.get("kay") else {}),
+              **({"t": float(n["t"])} if n.get("t") is not None else {}),
               **({"title": n["title"]} if n.get("title") else {})}
-             for n in notlar if str(n.get("text","")).strip()]
+             for n in notlar if str(n.get("text","")).strip() or str(n.get("at","")).strip()]
+    dolu = [x for x in cikti if str(x["text"]).strip()]
     yan_dosya(v, ".notlar.yaml").write_text(
         "# Web arayuzunden kaydedildi. Elle de duzenleyebilirsin.\n\n"
         + yaml.safe_dump(cikti, allow_unicode=True, sort_keys=False))
-    return {"kaydedildi": len(cikti),
-            "onayli": sum(1 for x in cikti if x["onay"] == "evet")}
+    return {"kaydedildi": len(dolu),
+            "onayli": sum(1 for x in dolu if x["onay"] == "evet")}
 
 
 @app.post("/api/notlar")
@@ -286,9 +305,9 @@ def notlar_kaydet(istek: NotlarIstek):
 
 @app.get("/api/onizleme")
 def onizleme(video: str, i: int, metin: str = "", pos: str = "sagalt",
-             baslik: str = "", satir: int = 5, at: str | None = None, kay: float = 0.0):
+             baslik: str = "", satir: int = 5, at: str | None = None, kay: float = 0.0,
+             t: float | None = None):
     """Notun gercek video karesi uzerinde nasil duracagini JPEG olarak dondurur."""
-    sys.path.insert(0, str(KOK))
     import notes as N
     from PIL import Image
 
@@ -301,7 +320,7 @@ def onizleme(video: str, i: int, metin: str = "", pos: str = "sagalt",
     notlar = notlari_oku(v)
     capa = at if at is not None else (notlar[i]["at"] if 0 <= i < len(notlar) else "")
     m = N.find_anchor(d["words"], capa)
-    t0 = d["words"][m[0]]["t0"] if m else 0.0
+    t0 = t if t is not None else (d["words"][m[0]]["t0"] if m else 0.0)
 
     kesik = yan_dosya(v, ".kesik.mp4")
     if kesik.exists():
@@ -339,7 +358,6 @@ def olc(metin: str = "", baslik: str = "", satir: int = 5):
     ffmpeg calistirmaz, sadece Pillow ile olcer; bu yuzden her tusa
     basista cagrilacak kadar ucuzdur.
     """
-    sys.path.insert(0, str(KOK))
     import notes as N
     from PIL import Image, ImageDraw
     if not metin.strip():
@@ -457,6 +475,7 @@ def uret(istek: UretIstek):
     """
     v = video_yolu(istek.video); c = yan_dosya(v, ".cuts.json")
     if not c.exists(): raise HTTPException(400, "once analiz calistir")
+    mesgulse_reddet(v)
 
     if istek.notlar is not None:
         _notlari_yaz(v, istek.notlar)
@@ -468,7 +487,6 @@ def uret(istek: UretIstek):
         d = json.loads(c.read_text())
         keeps = d["keeps"]; kalan = float(d["duration_after"])
 
-    sys.path.insert(0, str(KOK))
     import render as R
     d = json.loads(c.read_text())
     yeni_imza = R.imza(keeps, hiz)
@@ -488,7 +506,7 @@ def uret(istek: UretIstek):
     if len(adimlar) == 2:
         adimlar = [(f"{i}/2 {b}", k) for i, (b, k) in enumerate(adimlar, 1)]
 
-    return {"is": is_baslat(f"uretim: {v.name}", adimlar),
+    return {"is": is_baslat(f"uretim: {v.name}", v, adimlar),
             "kesim_atlandi": not kesim_gerek, "onayli_not": len(onayli),
             "parca": len(keeps), "kalan": round(kalan, 1)}
 
@@ -506,7 +524,6 @@ class BolumIstek(BaseModel):
 
 
 def _bolum_modulu():
-    sys.path.insert(0, str(KOK))
     import bolum as B
     return B
 
@@ -556,7 +573,8 @@ def bolumler_kaydet(istek: BolumIstek):
     v = video_yolu(istek.video); c = yan_dosya(v, ".cuts.json")
     if not c.exists(): raise HTTPException(400, "once analiz calistir")
     B = _bolum_modulu()
-    temiz = [{"at": str(b.get("at", "")), "baslik": str(b.get("baslik", "")).strip()}
+    temiz = [{"at": str(b.get("at", "")), "baslik": str(b.get("baslik", "")).strip(),
+              **({"t": float(b["t"])} if b.get("t") is not None else {})}
              for b in istek.bolumler]
     yan_dosya(v, ".bolumler.yaml").write_text(
         "# Web arayuzunden kaydedildi. Elle de duzenleyebilirsin.\n\n"

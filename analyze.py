@@ -67,6 +67,27 @@ def speech_islands(db, hop, thresh, merge_gap, min_island):
         else: m.append([a,b])
     return [x for x in m if x[1]-x[0] >= min_island]
 
+def kesimleri_kur(raw, dur, pad, max_gap, min_cut):
+    """Ham kesim adaylarindan (kesimler, korunacak araliklar) uretir.
+
+    Dolgu kelimesi ile sessizlik ust uste binebilir. Cakisan kisim bir kez
+    sayilir; yoksa hem sure yanlis cikar hem kelimenin sonu videoda kalir.
+    """
+    cuts=[]; keeps=[]; cur=0.0
+    for c in sorted(raw,key=lambda c:c["t0"]):
+        c0,c1 = c["t0"],c["t1"]
+        if c["kind"]=="silence":
+            if c0>0: c0+=pad
+            if c1<dur: c1-=pad
+            c1-=max_gap
+        if c1-c0 < min_cut or c1<=cur: continue
+        c0=max(c0,cur)
+        cuts.append({**c,"cut0":round(c0,3),"cut1":round(c1,3),"saved":round(c1-c0,3)})
+        if c0>cur: keeps.append([round(cur,3),round(c0,3)])
+        cur=c1
+    if cur<dur: keeps.append([round(cur,3),round(dur,3)])
+    return cuts, keeps
+
 def cihaz_sec(istek, tip):
     """Whisper'in hangi islemciyi kullanacagini secer.
 
@@ -164,25 +185,9 @@ def main():
         prev=b0
     if dur-prev>0: raw.append({"t0":round(prev,3),"t1":round(dur,3),"kind":"silence"})
     for f in fillers: raw.append({**f,"kind":"filler"})
-    raw.sort(key=lambda c:c["t0"])
+    cuts,keeps=kesimleri_kur(raw,dur,a.pad,a.max_gap,a.min_cut)
 
-    cuts=[]
-    for c in raw:
-        c0,c1 = c["t0"],c["t1"]
-        if c["kind"]=="silence":
-            if c0>0: c0+=a.pad
-            if c1<dur: c1-=a.pad
-            c1-=a.max_gap
-        if c1-c0 < a.min_cut: continue
-        cuts.append({**c,"cut0":round(c0,3),"cut1":round(c1,3),"saved":round(c1-c0,3)})
-
-    keeps=[];cur=0.0
-    for c in cuts:
-        if c["cut0"]>cur: keeps.append([round(cur,3),c["cut0"]])
-        cur=c["cut1"]
-    if cur<dur: keeps.append([round(cur,3),round(dur,3)])
-
-    saved=sum(c["saved"] for c in cuts)
+    saved=dur-sum(e-b for b,e in keeps)
     lowconf=[w for w in words if w["p"]<a.lowconf]
     res={"source":str(video),"duration":round(dur,3),"duration_after":round(dur-saved,3),
          "saved":round(saved,3),"threshold_db":round(thresh,1),"lufs":lufs,"model":a.model,

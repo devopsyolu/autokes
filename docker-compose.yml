@@ -3,7 +3,8 @@ services:
     build: .
     container_name: autokes
     ports:
-      - "8080:8000"          # tarayici: http://localhost:8080
+      # Sadece bu bilgisayardan acilir: arayuzde sifre yok, videolari indirtir.
+      - "127.0.0.1:8080:8000"   # tarayici: http://localhost:8080
     volumes:
       # Videolarin durdugu klasor.
       # Varsayilan: bu dosyanin bir ust klasoru (autokes/.. = Movies/).

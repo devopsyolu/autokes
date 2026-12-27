@@ -22,7 +22,7 @@ from pathlib import Path
 
 # notes.py'deki capa bulma ve zaman tasima islerini tekrar yazmiyoruz.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from notes import find_anchor, remap, video_bul
+from notes import capa_sozu, find_anchor, remap, video_bul
 
 # YouTube kurallari (2026): ilk bolum 00:00 olmali, en az 3 bolum
 # gerekir ve her bolum en az 10 saniye surmeli. Bunlari kontrol ediyoruz.
@@ -71,9 +71,10 @@ def adaylar(d, en_az_ara, kac):
 
     out = []
     for t in secilen:
-        sonraki = [w for w in words if w["t0"] >= t - 0.01][:9]
+        ilk = next((i for i, w in enumerate(words) if w["t0"] >= t - 0.01), len(words))
+        sonraki = words[ilk:ilk + 9]
         soz = " ".join(w["w"] for w in sonraki)
-        capa = " ".join(w["w"] for w in sonraki[:4])
+        capa = capa_sozu(words, ilk, 4) or " ".join(w["w"] for w in sonraki[:4])
         out.append({"t": t, "final": final_zaman(t, keeps, hiz),
                     "bosluk": bilgi[t], "capa": capa, "soz": soz})
     return out
@@ -81,7 +82,7 @@ def adaylar(d, en_az_ara, kac):
 
 def taslak_yaz(d, yol, en_az_ara, kac):
     ad = adaylar(d, en_az_ara, kac)
-    satir = ["# Bolum taslagi. Baslıklari SEN yaz, sonra kaydet.",
+    satir = ["# Bolum taslagi. Basliklari SEN yaz, sonra kaydet.",
              "#",
              "# at:     transkriptten bir soz (zaman degil). Bos birakirsan video basi.",
              "# baslik: YouTube'da gorunecek bolum adi.",
@@ -93,8 +94,8 @@ def taslak_yaz(d, yol, en_az_ara, kac):
         satir.append(f"#   \"{a['soz']}\"")
         if i and a["bosluk"]:
             satir.append(f"#   (oncesinde {a['bosluk']:.1f}s duraklama vardi)")
-        capa = "" if i == 0 else a["capa"].replace('"', "'")
-        satir.append(f'- at: "{capa}"')
+        capa = "" if i == 0 else a["capa"]
+        satir.append(f"- at: {json.dumps(capa, ensure_ascii=False)}")
         satir.append(f'  baslik: "{"Giriş" if i == 0 else ""}"')
         satir.append("")
     Path(yol).write_text("\n".join(satir))
