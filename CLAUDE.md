@@ -70,6 +70,32 @@ flowchart LR
 |---|---|
 ````
 
+## Commit ve PR adları
+
+[Conventional Commits](https://www.conventionalcommits.org) kullan. Commit
+başlığı **ve** PR başlığı aynı biçimdedir: `tip(kapsam): açıklama`
+
+| tip | ne zaman |
+|---|---|
+| `feat` | yeni özellik |
+| `fix` | hata düzeltme |
+| `docs` | yalnızca belge veya yorum |
+| `refactor` | davranışı değiştirmeyen kod düzenlemesi |
+| `perf` | hızlandırma |
+| `test` | yalnızca test |
+| `build` | bağımlılık, Dockerfile, compose |
+| `ci` | GitHub Actions |
+| `chore` | hiçbirine uymayan bakım işi |
+
+- Tip İngilizce, açıklama Türkçe; küçük harfle başlar, sonunda nokta olmaz.
+- Başlık en fazla 72 karakter. Neden gerektiğini gövdede anlat.
+- Kapsam isteğe bağlıdır: `web`, `analiz`, `notlar`, `bolum`, `docker`, `deps`.
+- Eski kullanımı bozan değişiklikte tipten sonra `!` koy ve gövdeye
+  `BREAKING CHANGE: ...` satırı ekle.
+- Bir commit ve bir PR tek iş yapar. Dal adı da tiple başlar: `fix/capa-bulma`
+
+Örnek: `fix(notlar): tekrar eden sözde çapayı doğru yere bağla`
+
 ## Commit öncesi (zorunlu)
 
 Commit oluşturmadan önce her seferinde:
