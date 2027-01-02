@@ -1,2 +1,2 @@
-fastapi>=0.168.4      # web sunucusu (API)
+fastapi>=0.170.4      # web sunucusu (API)
 uvicorn>=0.58.0       # sunucuyu calistirir
